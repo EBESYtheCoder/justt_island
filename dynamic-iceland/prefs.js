@@ -27,6 +27,17 @@ const CHOICES = {
     'idle-content': [['empty', 'Nothing'], ['clock', 'Clock'], ['date', 'Date and time']],
 };
 
+const PRESETS = {
+    'Mac notch': {'attach-to-top': true, 'notch-ears': true, 'top-offset': 0, 'compact-art-size': 24, 'idle-width': 185,
+        'compact-min-width': 265, 'compact-show-title': false, 'compact-show-artist': false, 'lyrics-compact': 'off',
+        'expanded-width': 420, 'expanded-art-size': 84, 'expanded-radius': 26, 'background-color': '#000000',
+        'background-from-art': false, 'background-opacity': 100, 'outline': false},
+    'Floating pill': {'attach-to-top': false, 'top-offset': 8, 'compact-art-size': 28, 'idle-width': 126,
+        'compact-min-width': 0, 'compact-show-title': true, 'compact-show-artist': true, 'lyrics-compact': 'under-title',
+        'expanded-width': 371, 'expanded-art-size': 72, 'expanded-radius': 44, 'background-color': '#000000',
+        'background-from-art': false, 'background-opacity': 100, 'outline': false},
+};
+
 export default class DynamicIceLandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const s = this.getSettings();
@@ -59,19 +70,28 @@ export default class DynamicIceLandPrefs extends ExtensionPreferences {
         g.add(b.choice('art-border', 'Frame'));
         g.add(b.toggle('art-spin', 'Spin like a vinyl', 'Turns while music plays'));
 
+        g = b.group(page, 'Preset', 'Sets size, shape and content together; everything stays adjustable');
+        for (const [title, values] of Object.entries(PRESETS)) {
+            const row = new Adw.ButtonRow({title});
+            row.connect('activated', () => Object.entries(values).forEach(([key, v]) =>
+                s.set_value(key, new GLib.Variant(typeof v === 'boolean' ? 'b' : typeof v === 'number' ? 'i' : 's', v))));
+            g.add(row);
+        }
+
         // Placement
         page = b.page(window, 'Placement', 'view-grid-symbolic');
         g = b.group(page, 'Position', 'The island sits at the top centre of the main screen');
         g.add(b.spin('top-offset', 'Distance from top', 'px', 0, 300, 1));
         g.add(b.spin('horizontal-offset', 'Horizontal shift', 'px, negative moves left', -2000, 2000, 5));
         g.add(b.toggle('attach-to-top', 'Notch style', 'Hangs from the top edge with square top corners'));
+        g.add(b.toggle('notch-ears', 'Notch corners', 'Curves into the top edge, in notch style'));
         g.add(b.toggle('hide-in-fullscreen', 'Hide in fullscreen', 'Volume and brightness still show'));
         g = b.group(page, 'When nothing is happening');
         g.add(b.toggle('always-show', 'Always show the island'));
         g.add(b.choice('idle-content', 'Show'));
         g.add(b.spin('idle-width', 'Idle width', 'px', 30, 600, 5));
         g = b.group(page, 'Side bubble');
-        g.add(b.toggle('show-bubble', 'Show side bubble', 'Recording and downloads get their own little bubble while music shows'));
+        g.add(b.toggle('show-bubble', 'Show side bubble', 'Recording, downloads and file copies split off into their own little bubble'));
 
         // Music
         page = b.page(window, 'Music', 'audio-x-generic-symbolic');
@@ -128,6 +148,9 @@ export default class DynamicIceLandPrefs extends ExtensionPreferences {
         g = b.group(page, 'Animation');
         g.add(b.spin('animation-speed', 'Speed', '%, 100 is normal', 25, 300, 5));
         g.add(b.spin('bounciness', 'Bounciness', '%, 0 is no overshoot', 0, 100, 5));
+        g.add(b.toggle('show-pages', 'Pages', 'Calendar, timer and controls in the expanded island'));
+        g.add(b.toggle('sneak-peek', 'Sneak peek', 'Title and cover drop down when the song changes'));
+        g.add(b.toggle('swipe-tracks', 'Swipe for tracks', 'Two fingers sideways on the island'));
         g.add(b.toggle('bounce-on-track-change', 'Bounce when the song changes'));
         g.add(b.toggle('click-bounce', 'Bounce when clicked'));
         g.add(b.spin('hover-scale', 'Size on hover', '% bigger (+) or smaller (−) while the pointer is on the island, 0 is off', -15, 15, 1));
@@ -148,8 +171,15 @@ export default class DynamicIceLandPrefs extends ExtensionPreferences {
         g.add(b.spin('low-battery-level', 'Warn at', '%, also at 10% and 5%', 5, 50, 1));
         g.add(b.toggle('show-bluetooth', 'Bluetooth devices', 'With their battery level'));
         g.add(b.toggle('show-caps-lock', 'Caps Lock'));
+        g.add(b.toggle('show-privacy', 'Privacy dots', 'Orange for the microphone, green for the camera'));
+        g.add(b.toggle('show-focus', 'Do Not Disturb'));
+        g.add(b.toggle('show-network', 'Network changes'));
+        g.add(b.toggle('show-drives', 'USB drives'));
+        g.add(b.toggle('show-unlock', 'Unlock animation'));
+        g.add(b.toggle('timer-sound', 'Timer sound'));
+        g.add(b.spin('calendar-reminder', 'Event reminder', 'minutes before, 0 is off', 0, 60, 1));
         g.add(b.toggle('show-recording', 'Screen recording timer', 'Click it to stop'));
-        g.add(b.toggle('show-progress', 'Download and copy progress'));
+        g.add(b.toggle('show-progress', 'Download, copy and compress progress'));
         g = b.group(page, 'Notifications');
         g.add(b.toggle('show-notifications', 'Preview notifications', 'Click to open; respects Do Not Disturb'));
         g.add(b.toggle('hide-gnome-banners', 'Hide GNOME banners', 'They stay in the message list, marked as seen'));

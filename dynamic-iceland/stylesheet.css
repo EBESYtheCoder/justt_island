@@ -65,3 +65,40 @@
 .iceland-live-compact .iceland-chip { padding: 2px; }
 
 .iceland-idle-clock { font-size: 10pt; font-weight: 600; font-feature-settings: "tnum"; }
+
+.iceland-page { spacing: 12px; }
+.iceland-tabs { spacing: 4px; }
+.iceland-tab { padding: 5px 11px; border-radius: 99px; color: rgba(255,255,255,0.5); }
+.iceland-tab:hover { background-color: rgba(255,255,255,0.1); }
+.iceland-tab-on { background-color: rgba(255,255,255,0.14); color: #fff; }
+.iceland-tab-battery { font-size: 9pt; font-weight: 600; font-feature-settings: "tnum"; }
+
+.iceland-home-weekday { font-size: 10pt; font-weight: 700; color: #ff453a; }
+.iceland-home-date { font-size: 16pt; font-weight: 700; }
+.iceland-home-clock { font-size: 26pt; font-weight: 300; font-feature-settings: "tnum"; }
+.iceland-day { spacing: 2px; }
+.iceland-day-name { font-size: 8pt; font-weight: 600; opacity: 0.5; }
+.iceland-day-number { font-size: 10pt; font-weight: 600; min-width: 26px; padding: 3px 0; border-radius: 99px; text-align: center; }
+.iceland-today { background-color: #ff453a; }
+.iceland-day-dot { width: 4px; height: 4px; border-radius: 2px; background-color: rgba(255,255,255,0.6); }
+.iceland-events { spacing: 5px; }
+.iceland-event { spacing: 8px; }
+.iceland-event-bar { width: 3px; height: 16px; border-radius: 2px; background-color: #0a84ff; }
+.iceland-event-title { font-size: 10pt; font-weight: 600; }
+.iceland-event-time, .iceland-event-none { font-size: 9pt; opacity: 0.6; }
+
+.iceland-timer-time { font-size: 30pt; font-weight: 300; font-feature-settings: "tnum"; }
+.iceland-timer-track { height: 5px; border-radius: 3px; background-color: rgba(255,159,10,0.25); }
+.iceland-timer-fill { height: 5px; border-radius: 3px; background-color: #ff9f0a; }
+.iceland-pills { spacing: 6px; }
+.iceland-pill { padding: 6px 10px; border-radius: 99px; font-size: 9.5pt; font-weight: 600; background-color: rgba(255,255,255,0.14); color: #fff; }
+.iceland-pill:hover { background-color: rgba(255,255,255,0.22); }
+.iceland-pill-orange { background-color: rgba(255,159,10,0.25); color: #ff9f0a; }
+.iceland-pill-orange:hover { background-color: rgba(255,159,10,0.38); }
+
+.iceland-switch, .iceland-gauge { spacing: 5px; }
+.iceland-switch-button { padding: 13px; border-radius: 99px; background-color: rgba(255,255,255,0.14); color: #fff; }
+.iceland-gauge-label { font-size: 8.5pt; font-weight: 600; opacity: 0.75; font-feature-settings: "tnum"; }
+
+.iceland-notice-level { spacing: 8px; }
+.iceland-notice-percent { font-size: 10pt; font-weight: 700; font-feature-settings: "tnum"; }

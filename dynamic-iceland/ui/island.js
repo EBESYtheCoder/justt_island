@@ -10,9 +10,18 @@ import {accentFrom, backgroundFrom, parseHex, toCss, toHex} from '../lib/color.j
 import {loadArt} from './art.js';
 import {Lyrics} from '../services/lyrics.js';
 import {AudioFeed} from './visualizer.js';
+import {Agenda} from '../services/agenda.js';
+import {Timer} from '../services/timer.js';
+import {ControlsPage, HomePage, TimerPage} from './pages.js';
 import {CompactMusicView, ExpandedMusicView, HudView, IdleView, LiveView, NoticeView, NotificationView} from './views.js';
 
 const BUBBLE_GAP = 6;
+const BUBBLE_MIN = 30;
+
+// Blur my Shell: the first two ask for its glass behind a surface, the last one says it's there
+const GLASS_REQUEST = 'bms-popup-blur-target bms-redraw-blur-instant';
+const GLASS_PRESENT = 'bms-popup-blurred';
+const GLASS_ALPHA = 0.65;
 
 // The island: one rounded black shape at the top of the screen that morphs between views.
 // Width, height and corner radius are springs; the visible view is centred inside and cross-fades on change.
@@ -38,13 +47,27 @@ export class Island {
         this._scrollSum = 0;
         this._lastTrackScroll = 0;
         this._clickTimer = 0;
-        this._clickedInside = false;
+        this._actedInside = false;
         this._mouseSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.peripherals.mouse'});
         this._wasPlaying = null;
         this.lyrics = new Lyrics(settings);
         this.lyrics.connect('changed', () => this._onLyrics(false));
         this.lyrics.connect('line', () => this._onLyrics(true));
 
+        // Blur my Shell's glass sits behind this layer, which shows only under the expanded island.
+        // A layer of its own, as Blur my Shell finds its targets when they're added, not later.
+        this._glass = new St.Widget({style_class: `iceland-glass ${GLASS_REQUEST}`, visible: false, opacity: 0});
+        this.timer = new Timer(this, settings);
+        this.agenda = new Agenda(this, settings);
+        this._page = 'home';
+        this._peek = false;
+        // The concave corners where the notch meets the top edge
+        this._ears = [0, 1].map(side => {
+            const ear = new St.DrawingArea({visible: false});
+            ear.connect('repaint', a => this._drawEar(a, side));
+            return ear;
+        });
+        this._dots = {mic: '#ff9f0a', camera: '#30d158'};
         this.actor = new St.Widget({
             style_class: 'iceland',
             reactive: true,
@@ -61,7 +84,9 @@ export class Island {
             layout_manager: new Clutter.BinLayout(),
         });
         this._bubbleView = new LiveView(this, true);
+        this._bubbleView.actor.x_align = this._bubbleView.actor.y_align = Clutter.ActorAlign.CENTER;
         this._bubble.add_child(this._bubbleView.actor);
+        this._bubbleShown = false;
 
         this._views = {
             compact: new CompactMusicView(this),
@@ -71,11 +96,23 @@ export class Island {
             notification: new NotificationView(this),
             live: new LiveView(this),
             idle: new IdleView(this),
+            home: new HomePage(this),
+            timer: new TimerPage(this),
+            controls: new ControlsPage(this),
         };
+        this._pages = {music: this._views.expanded, home: this._views.home, timer: this._views.timer, controls: this._views.controls};
         for (const view of Object.values(this._views)) {
             view.actor.visible = false;
             view.actor.opacity = 0;
+            view.actor.set_pivot_point(0.5, 0.5);
             this.actor.add_child(view.actor);
+        }
+        for (const [key, color] of Object.entries(this._dots)) {
+            const dot = new St.Widget({style: `background-color: ${color}; border-radius: 3px;`, width: 6, height: 6,
+                visible: false, opacity: 0});
+            dot.set_pivot_point(0.5, 0.5);
+            this._dots[key] = dot;
+            this.actor.add_child(dot);
         }
 
         this._w = new Spring(40);
@@ -83,6 +120,8 @@ export class Island {
         this._r = new Spring(15);
         // Size in percent, for the little squash when the island is clicked
         this._s = new Spring(100);
+        // How much of the glass shows, in percent
+        this._g = new Spring(0);
         this._timeline = new Clutter.Timeline({actor: this.actor, duration: 1000, repeat_count: -1});
         this._timeline.connect('new-frame', () => this._frame(this._timeline.get_delta() / 1000));
 
@@ -91,7 +130,12 @@ export class Island {
         this.actor.connect('destroy', () => {
             this._gone = true;
         });
+        this._glass.connect('destroy', () => {
+            this._gone = true;
+        });
+        Main.layoutManager.addTopChrome(this._glass);
         Main.layoutManager.addTopChrome(this.actor);
+        this._ears.forEach(ear => Main.layoutManager.addTopChrome(ear));
         Main.layoutManager.addTopChrome(this._bubble);
 
         this.actor.connect('notify::hover', () => this._onHover());
@@ -107,7 +151,19 @@ export class Island {
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         global.display.connectObject('in-fullscreen-changed', () => this._update(), this);
         settings.connectObject('changed', () => this._restyle(), this);
+        // Blur my Shell can come and go at any time
+        let glass = this._hasGlass();
+        this._glass.connect('notify::style-class', () => {
+            if (this._gone || glass === this._hasGlass())
+                return;
+            glass = !glass;
+            this._apply();
+        });
+        // Fades in and out together with the island
+        this.actor.connect('notify::opacity', () => this._syncGlass());
+        this.actor.connect('notify::visible', () => this._syncGlass());
         this._restyle();
+        this.timer.start();
     }
 
     destroy() {
@@ -118,12 +174,16 @@ export class Island {
         this._artCancellable?.cancel();
         this._player?.disconnectObject(this);
         this.lyrics.destroy();
+        this.timer.destroy();
+        this.agenda.destroy();
         this._timeline.stop();
         this.settings.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         global.display.disconnectObject(this);
         this.feed.destroy();
         this.actor.destroy();
+        this._glass.destroy();
+        this._ears.forEach(ear => ear.destroy());
         this._bubble.destroy();
     }
 
@@ -191,6 +251,49 @@ export class Island {
         this._update();
     }
 
+    setPrivacy(mic, camera) {
+        if (this._gone)
+            return;
+        for (const [key, on] of [['mic', mic], ['camera', camera]]) {
+            const dot = this._dots[key];
+            if (on === !!dot._on)
+                continue;
+            dot._on = on;
+            dot.remove_all_transitions();
+            if (on) {
+                dot.show();
+                dot.set({scale_x: 0.2, scale_y: 0.2});
+                dot.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+            } else {
+                dot.ease({opacity: 0, scale_x: 0.2, scale_y: 0.2, duration: 180, mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                    onComplete: () => dot.hide()});
+            }
+        }
+        this._apply();
+        this.relayout();
+    }
+
+    setBattery(info) {
+        if (this._gone)
+            return;
+        for (const page of Object.values(this._pages))
+            page.tabs.setBattery(info);
+        this._views.controls.setBattery(info);
+    }
+
+    showPage(page) {
+        this._page = page;
+        this._update();
+    }
+
+    openPage(page) {
+        this._setExpanded(true);
+        this.showPage(page);
+        // Opened from the side bubble: closes by itself unless the pointer comes over
+        if (!this.actor.hover)
+            this._hoverAfter(4000, () => this._setExpanded(false));
+    }
+
     // A view's content changed size
     relayout() {
         if (this._view)
@@ -220,6 +323,7 @@ export class Island {
             const key = `${p.title}|${p.artist}|${p.artUrl}`;
             if (key !== this._trackKey) {
                 const firstTrack = this._trackKey === null;
+                this._peek = !firstTrack && p.playing && this.settings.get_boolean('sneak-peek');
                 this._trackKey = key;
                 this._loadArt(p.artUrl);
                 if (!firstTrack)
@@ -262,7 +366,20 @@ export class Island {
                     v.update(this._player, art);
             }
             this._restyle();
+            this._sneakPeek();
         });
+    }
+
+    // A new song drops down for a moment with its cover, title and artist
+    _sneakPeek() {
+        const p = this._player;
+        if (!this._peek || !p?.title)
+            return;
+        this._peek = false;
+        if (this._expanded || this._temp || this._view !== this._views.compact)
+            return;
+        this.notice({icon: this._art?.uri ? Gio.FileIcon.new(Gio.File.new_for_uri(this._art.uri)) : 'audio-x-generic-symbolic',
+            title: p.title, subtitle: p.artist || p.album, fullColor: true});
     }
 
     // A little squash when the song changes
@@ -298,12 +415,23 @@ export class Island {
             return this._views[this._temp];
         if (this._fullscreenHidden())
             return null;
+        const resting = this._restingView();
+        if (!resting || !this._expanded)
+            return resting;
+        if (!this.settings.get_boolean('show-pages'))
+            return this._hasMusic() ? this._views.expanded : resting;
+        return this._pages[this._page === 'music' && !this._hasMusic() ? 'home' : this._page];
+    }
+
+    _restingView() {
         if (this._hasMusic())
-            return this._expanded ? this._views.expanded : this._views.compact;
+            return this._views.compact;
+        // With the island always there, live activities split off into the side bubble and the island stays as it is
+        const bubble = this.settings.get_boolean('show-bubble');
+        if (this.settings.get_boolean('always-show') && (bubble || !this._live.size))
+            return this._views.idle;
         if (this._live.size)
             return this._views.live;
-        if (this.settings.get_boolean('always-show'))
-            return this._views.idle;
         return null;
     }
 
@@ -319,11 +447,17 @@ export class Island {
     _switchTo(view) {
         const old = this._view;
         this._view = view;
+        const big = this._isPage(view);
+        this._g.target = big ? 100 : 0;
+        for (const page of Object.values(this._pages))
+            page.tabs.sync(this.settings.get_boolean('show-pages'), this._hasMusic());
         const speed = this.settings.get_int('animation-speed') / 100;
         if (old) {
             old.actor.remove_all_transitions();
             old.actor.ease({
                 opacity: 0,
+                scale_x: big ? 1.1 : 0.82,
+                scale_y: big ? 1.1 : 0.82,
                 duration: Math.round(110 / speed),
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                 onComplete: () => {
@@ -338,15 +472,21 @@ export class Island {
         }
         view.actor.remove_all_transitions();
         view.actor.show();
-        view.actor.opacity = 0;
+        view.actor.set({opacity: 0, scale_x: big ? 0.8 : 1.12, scale_y: big ? 0.8 : 1.12});
         view.actor.ease({
             opacity: 255,
+            scale_x: 1,
+            scale_y: 1,
             delay: Math.round((old ? 90 : 60) / speed),
-            duration: Math.round(200 / speed),
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            duration: Math.round(280 / speed),
+            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
         });
         this._setVisible(true);
         this._retarget(view);
+    }
+
+    _isPage(view) {
+        return Object.values(this._pages).includes(view);
     }
 
     _setVisible(visible) {
@@ -390,7 +530,10 @@ export class Island {
 
     // Measures the view and sends the springs toward its size
     _retarget(view) {
-        const [top, right, bottom, left] = view.padding();
+        const [top, padRight, bottom, left] = view.padding();
+        // Room for the privacy dots; in the pages they sit in the row of tabs
+        const dots = Object.values(this._dots).filter(dot => dot._on).length;
+        const right = padRight + (dots && !this._isPage(view) ? dots * 9 + 2 : 0);
         // Forget the size set while animating, or the view would measure as that size
         view.actor.set_size(view.fixedWidth ?? -1, -1);
         const [, nw] = view.actor.get_preferred_width(-1);
@@ -399,15 +542,19 @@ export class Island {
         const height = nh + top + bottom;
         if (view === this._views.compact)
             width = Math.max(width, this.settings.get_int('compact-min-width'));
-        view._metrics = {nw, nh, top, left, width, height};
+        // Stretched wider than its content: the content spreads out, cover at one end and visualizer at the other
+        const spread = view === this._views.compact ? width - left - right : nw;
+        view._metrics = {nw: spread, nh, top, left, width, height};
         this._w.target = width;
         this._h.target = height;
-        this._r.target = view.radius ? view.radius(height) : view.expanded ? Math.min(this.settings.get_int('expanded-radius'), height / 2) : height / 2;
+        const notch = this.settings.get_boolean('attach-to-top');
+        this._r.target = view.radius ? view.radius(height) : view.expanded ? Math.min(this.settings.get_int('expanded-radius'), height / 2)
+            : notch ? Math.min(height / 2, height > 40 ? 18 : 10) : height / 2;
         this._timeline.start();
     }
 
     _frame(dt) {
-        const springs = [this._w, this._h, this._r, this._s];
+        const springs = [this._w, this._h, this._r, this._s, this._g];
         springs.forEach(s => s.advance(dt));
         this._apply();
         if (springs.every(s => s.settled))
@@ -426,10 +573,28 @@ export class Island {
             this.actor.set_pivot_point(0.5, attach ? 0 : 0.5);
             this.actor.set_scale(scale, scale);
         }
-        const style = `border-radius: ${attach ? `0 0 ${R}px ${R}px` : `${R}px`};${this._surfaceStyle}`;
+        const radius = `border-radius: ${attach ? `0 0 ${R}px ${R}px` : `${R}px`};`;
+        // Blur my Shell rounds all four corners alike, so in notch style the top ones go off the screen
+        const above = this._glassAbove = attach ? R : 0;
+        const glassStyle = `border-radius: ${R}px;`;
+        if (glassStyle !== this._glassRadius) {
+            this._glassRadius = glassStyle;
+            this._glass.style = glassStyle;
+        }
+        this._glass.set_size(W, H + above);
+        this._glass.set_pivot_point(0.5, attach ? above / (H + above) : 0.5);
+        this._glass.set_scale(scale, scale);
+        this._syncGlass();
+        const style = `${radius}${this._surface(this._glassAmount())}`;
         if (style !== this._lastStyle) {
             this._lastStyle = style;
             this.actor.style = style;
+        }
+        let dotX = this._isPage(this._view) ? W - 116 : W - 18;
+        for (const dot of Object.values(this._dots)) {
+            dot.set_position(dotX, Math.round(Math.min(H / 2, 16) - 3));
+            if (dot._on)
+                dotX -= 9;
         }
         for (const view of Object.values(this._views)) {
             const m = view._metrics;
@@ -449,28 +614,120 @@ export class Island {
         const x = Math.round(monitor.x + (monitor.width - this.actor.width) / 2 + this.settings.get_int('horizontal-offset'));
         const y = monitor.y + (attach ? 0 : this.settings.get_int('top-offset'));
         this.actor.set_position(x, y);
+        this._glass.set_position(x, y - (this._glassAbove ?? 0));
+        this._placeEars(monitor.y, x + this.actor.width / 2);
         if (this._bubble.visible) {
-            const [bw, bh] = this._bubble.get_size();
-            this._bubble.set_position(x + this.actor.width + BUBBLE_GAP, Math.round(y + (this.actor.height - bh) / 2));
-            this._bubble.style = `border-radius: ${Math.round(Math.min(bw, bh) / 2)}px;${this._surfaceStyle}`;
+            // A circle as tall as the closed island, lined up with its top row when the island is open
+            const row = Math.min(this.actor.height, Math.max(BUBBLE_MIN, this.settings.get_int('compact-art-size') + 8));
+            const [, pw] = this._bubbleView.actor.get_preferred_width(-1);
+            const [, ph] = this._bubbleView.actor.get_preferred_height(pw);
+            const bh = Math.max(ph + 8, row);
+            const bw = Math.max(pw + 8, bh);
+            this._bubble.set_size(bw, bh);
+            this._bubble.set_position(x + this.actor.width + BUBBLE_GAP + (this._ears[1]._allowed ? Math.round(this._ears[1].width * 0.7) : 0), Math.round(y + (row - bh) / 2));
+            const style = `border-radius: ${Math.round(bh / 2)}px;${this._surface(0)}`;
+            if (style !== this._bubbleStyle) {
+                this._bubbleStyle = style;
+                this._bubble.style = style;
+            }
         }
+    }
+
+    _hasGlass() {
+        return this._glass.has_style_class_name(GLASS_PRESENT);
+    }
+
+    _placeEars(top, centre) {
+        const size = Math.round(Math.max(6, Math.min(16, this._r.value * 0.6)));
+        const half = this.actor.width * this.actor.scale_x / 2;
+        const on = this.settings.get_boolean('attach-to-top') && this.settings.get_boolean('notch-ears');
+        const fill = this._fill?.(this._glassAmount());
+        const key = `${fill}`;
+        this._ears.forEach((ear, side) => {
+            ear._allowed = on;
+            ear.visible = on && this.actor.visible;
+            ear.opacity = this.actor.opacity;
+            ear.set_size(size, size);
+            ear.set_position(Math.round(side ? centre + half : centre - half - size), top);
+        });
+        if (key !== this._earKey) {
+            this._earKey = key;
+            this._ears.forEach(ear => ear.queue_repaint());
+        }
+    }
+
+    _drawEar(area, side) {
+        const cr = area.get_context();
+        const [w, h] = area.get_surface_size();
+        const [r, g, b, a] = this._fill(this._glassAmount());
+        cr.setSourceRGBA(r, g, b, a);
+        if (side) {
+            cr.translate(w, 0);
+            cr.scale(-1, 1);
+        }
+        cr.moveTo(0, 0);
+        cr.lineTo(w, 0);
+        cr.lineTo(w, h);
+        cr.arcNegative(0, h, w, 0, -Math.PI / 2);
+        cr.fill();
+        cr.$dispose();
+    }
+
+    // 0: solid, as when closed. 1: the expanded island's glass
+    _glassAmount() {
+        return this._hasGlass() ? Math.max(0, Math.min(1, this._g.value / 100)) : 0;
+    }
+
+    _syncGlass() {
+        if (this._gone)
+            return;
+        // The glass is fully there early on, so the surface thins out over it rather than over the bare screen
+        const opacity = Math.round(this.actor.opacity * Math.min(1, this._g.value / 25));
+        this._glass.visible = this.actor.visible && opacity > 0;
+        this._glass.opacity = Math.max(0, opacity);
+        this._ears.forEach(ear => {
+            ear.visible = !!ear._allowed && this.actor.visible;
+            ear.opacity = this.actor.opacity;
+        });
     }
 
     _syncBubble() {
         const want = this.settings.get_boolean('show-bubble') && this._live.size > 0 && !!this._view &&
             this._view !== this._views.live;
-        if (want === this._bubble.visible && (!want || this._bubble.opacity === 255))
+        if (want === this._bubbleShown)
             return;
+        this._bubbleShown = want;
         this._bubble.remove_all_transitions();
+        const speed = this.settings.get_int('animation-speed') / 100;
         if (want) {
+            // Splits off the island: starts tucked under its right end and springs out sideways
             this._bubble.show();
-            this._bubble.set_pivot_point(0, 0.5);
-            this._bubble.set({scale_x: 0.3, scale_y: 0.3, opacity: 0});
-            this._bubble.ease({scale_x: 1, scale_y: 1, opacity: 255, duration: 380, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+            this._bubbleStyle = '';
             this._place();
+            const [bw] = this._bubble.get_size();
+            this._bubble.set_pivot_point(0, 0.5);
+            this._bubble.set({translation_x: -(bw + BUBBLE_GAP), scale_x: 0.5, scale_y: 0.5, opacity: 0});
+            this._bubble.ease({translation_x: 0, scale_x: 1, scale_y: 1, opacity: 255,
+                duration: Math.round(520 / speed), mode: Clutter.AnimationMode.EASE_OUT_BACK});
+            // The island gives a little squeeze as the bubble pops out of it
+            if (this._visible) {
+                this._w.velocity -= 220;
+                this._h.velocity += 40;
+                this._timeline.start();
+            }
         } else {
-            this._bubble.ease({scale_x: 0.3, scale_y: 0.3, opacity: 0, duration: 180, mode: Clutter.AnimationMode.EASE_IN_QUAD,
-                onComplete: () => this._bubble.hide()});
+            // Merges back in
+            const [bw] = this._bubble.get_size();
+            this._bubble.ease({translation_x: -(bw + BUBBLE_GAP), scale_x: 0.5, scale_y: 0.5, opacity: 0,
+                duration: Math.round(320 / speed), mode: Clutter.AnimationMode.EASE_IN_BACK,
+                onComplete: () => {
+                    this._bubble.hide();
+                    this._bubble.translation_x = 0;
+                    if (this._visible) {
+                        this._w.velocity += 160;
+                        this._timeline.start();
+                    }
+                }});
         }
     }
 
@@ -484,10 +741,15 @@ export class Island {
         const text = parseHex(s.get_string('text-color'));
         const alpha = s.get_int('background-opacity') / 100;
         const outline = s.get_boolean('outline') ? ` border: 1px solid ${toCss(text, 0.16)};` : '';
-        this._surfaceStyle = ` background-color: ${toCss(bgBase, alpha)}; color: ${toHex(text)};${outline}`;
+        const glassAlpha = Math.min(alpha, GLASS_ALPHA);
+        this._fill = glass => [...bgBase, alpha + (glassAlpha - alpha) * glass];
+        this._surface = glass =>
+            ` background-color: ${toCss(bgBase, alpha + (glassAlpha - alpha) * glass)}; color: ${toHex(text)};${outline}`;
         this._lastStyle = '';
+        this._bubbleStyle = '';
         const speed = s.get_int('animation-speed') / 100, bounce = s.get_int('bounciness') / 100;
         [this._w, this._h, this._r].forEach(sp => sp.configure(speed, bounce));
+        this._g.configure(speed, 0);
         // The click squash is quicker and springier than the shape, so it reads as a bounce
         this._s.configure(speed * 1.6, 1);
         this._s.damping = 2 * Math.sqrt(this._s.stiffness) * Math.max(0.2, 0.55 - 0.35 * bounce);
@@ -522,35 +784,51 @@ export class Island {
     // Hover opens the full view; leaving closes it
     _onHover() {
         this._clearHoverTimer();
-        // A click only counts until the pointer leaves the island
-        this._clickedInside = false;
         if (!this.actor.hover) {
             this._squash(false);
-            this._hoverAfter(this.settings.get_int('hover-close-delay'), () => this._setExpanded(false));
+            this._hoverAfter(this.settings.get_int('hover-close-delay'), () => {
+                this._setExpanded(false);
+                this._forgetAction();
+            });
             return;
         }
         this._syncScale();
         this._scheduleExpand();
     }
 
+    // Once the pointer is really gone, hovering may expand again. The island changing size (volume bar, shrink on
+    // hover) also makes the pointer leave and come back, so wait until it's back to its resting shape.
+    _forgetAction() {
+        if (!this._actedInside)
+            return;
+        this._hoverAfter(400, () => {
+            if (this._temp)
+                this._forgetAction();
+            else
+                this._actedInside = false;
+        });
+    }
+
     _scheduleExpand() {
         if (this._expanded || this.settings.get_string('expand-on') === 'click')
             return;
         this._hoverAfter(this.settings.get_int('hover-open-delay'), () => {
-            if (!this._clickedInside)
+            if (!this._actedInside)
                 this._setExpanded(true);
         });
     }
 
-    // Clicking means the pointer is there to act, not to look: hold off hover-expanding until it leaves
+    // Clicking or scrolling means the pointer is there to act, not to look: hold off hover-expanding until it leaves
     _onCaptured(event) {
         const type = event.type();
-        if (type === Clutter.EventType.BUTTON_PRESS) {
+        if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.SCROLL) {
             if (!this._expanded) {
-                this._clickedInside = true;
+                this._actedInside = true;
                 if (this.actor.hover)
                     this._clearHoverTimer();
             }
+        }
+        if (type === Clutter.EventType.BUTTON_PRESS) {
             if (!this._onControl(event))
                 this._squash(true);
         } else if (type === Clutter.EventType.BUTTON_RELEASE) {
@@ -605,6 +883,12 @@ export class Island {
             return;
         }
         this._expanded = expanded;
+        if (expanded) {
+            this._page = this._hasMusic() ? 'music' : this.timer.kind ? 'timer' : 'home';
+            // A passing notice or volume bar makes way
+            if (this._temp && this._temp !== 'notification')
+                this._dismissTemp();
+        }
         this._update();
         this._syncScale();
     }
@@ -627,6 +911,11 @@ export class Island {
                 this._dismissTemp();
                 return Clutter.EVENT_STOP;
             }
+        }
+        if (this._view === this._views.idle || this._view === this._views.live) {
+            if (this.settings.get_string('expand-on') === 'click')
+                this._setExpanded(true);
+            return Clutter.EVENT_STOP;
         }
         if (!this._musicViews().includes(this._view))
             return Clutter.EVENT_STOP;
@@ -696,6 +985,10 @@ export class Island {
         const action = this.settings.get_string('scroll-action');
         if (action === 'none')
             return Clutter.EVENT_PROPAGATE;
+        // A wheel notch arrives twice: as a discrete event and as an emulated copy
+        // (smooth from discrete or the reverse). Count only the real one.
+        if (event.is_pointer_emulated())
+            return Clutter.EVENT_STOP;
         let step = 0;
         const direction = event.get_scroll_direction();
         if (direction === Clutter.ScrollDirection.UP)
@@ -703,7 +996,12 @@ export class Island {
         else if (direction === Clutter.ScrollDirection.DOWN)
             step = -1;
         else if (direction === Clutter.ScrollDirection.SMOOTH) {
-            const [, dy] = event.get_scroll_delta();
+            const [dx, dy] = event.get_scroll_delta();
+            // Two fingers sideways: next or previous song
+            if (Math.abs(dx) > Math.abs(dy) && this.settings.get_boolean('swipe-tracks')) {
+                this._swipe(dx);
+                return Clutter.EVENT_STOP;
+            }
             this._scrollSum -= dy;
             if (Math.abs(this._scrollSum) >= 1) {
                 step = Math.sign(this._scrollSum);
@@ -725,6 +1023,23 @@ export class Island {
             }
         }
         return Clutter.EVENT_STOP;
+    }
+
+    _swipe(dx) {
+        const now = GLib.get_monotonic_time();
+        if (now - (this._swipeAt ?? 0) > 300000)
+            this._swipeSum = 0;
+        this._swipeAt = now;
+        this._swipeSum += dx;
+        // One song per swipe
+        if (Math.abs(this._swipeSum) < 4 || now - this._lastTrackScroll < 700000 || !this._player)
+            return;
+        this._lastTrackScroll = now;
+        if (this._swipeSum > 0)
+            this._player.next();
+        else
+            this._player.previous();
+        this._swipeSum = 0;
     }
 
     _nudgeVolume(step) {

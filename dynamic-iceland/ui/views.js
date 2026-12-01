@@ -7,7 +7,8 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as Mpris from '../lib/mpris.js';
-import {toCss, toHex} from '../lib/color.js';
+import {parseHex, toCss, toHex} from '../lib/color.js';
+import {springy, TabBar} from './pages.js';
 import {Marquee} from './marquee.js';
 import {Visualizer} from './visualizer.js';
 
@@ -30,6 +31,9 @@ function vbox(props = {}) {
 class Cover {
     constructor(styleClass) {
         this.actor = new St.Bin({style_class: `iceland-cover ${styleClass}`, y_align: Clutter.ActorAlign.CENTER});
+        this.actor.connect('destroy', () => {
+            this._dead = true;
+        });
         this._uri = null;
         this._size = 0;
         this._radius = 0;
@@ -46,7 +50,29 @@ class Cover {
         this._restyle();
     }
 
+    // A new cover turns over like a card
     set uri(uri) {
+        if (uri === this._uri)
+            return;
+        const flip = this._uri && uri && this.actor.mapped;
+        this.actor.remove_transition('rotation-angle-y');
+        if (!flip) {
+            this.actor.rotation_angle_y = 0;
+            this._setUri(uri);
+            return;
+        }
+        this.actor.set_pivot_point(0.5, 0.5);
+        this._uri = uri;
+        this.actor.ease_property('rotation-angle-y', 90, {duration: 150, mode: Clutter.AnimationMode.EASE_IN_QUAD, onStopped: () => {
+            if (this._dead)
+                return;
+            this._setUri(this._uri);
+            this.actor.rotation_angle_y = -90;
+            this.actor.ease_property('rotation-angle-y', 0, {duration: 260, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        }});
+    }
+
+    _setUri(uri) {
         this._uri = uri;
         this._placeholder.visible = !uri;
         this._restyle();
@@ -194,6 +220,9 @@ export class CompactMusicView {
         this.playState = new PlayState(this.visualizer, 26, 16);
         this.actor.add_child(this.cover.actor);
         this.actor.add_child(this.text);
+        this._gap = new St.Widget({x_expand: true, visible: false});
+        this.actor.add_child(this._gap);
+        this.text.x_expand = true;
         this.actor.add_child(this.playState.actor);
     }
 
@@ -238,6 +267,7 @@ export class CompactMusicView {
             fadeIn(this.lyric, s, fade);
         }
         this.text.visible = this.title.visible || this.artist.visible || this.lyric.visible;
+        this._gap.visible = !this.text.visible;
     }
 
     update(player, art) {
@@ -269,6 +299,10 @@ class SeekBar {
         this._length = 0;
         this._dragging = false;
         this._onSeek = onSeek;
+        this._track.track_hover = true;
+        this._track.set_pivot_point(0.5, 0.5);
+        this._track.connect('notify::hover', () => this._track.ease({scale_y: this._track.hover ? 1.7 : 1, duration: 180,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
         this._track.connect('notify::width', () => this._paint());
         this._track.connect('button-press-event', (a, e) => {
             this._dragging = true;
@@ -336,6 +370,8 @@ export class ExpandedMusicView {
         this._cancellable = new Gio.Cancellable();
 
         this.actor = vbox({style_class: 'iceland-expanded'});
+        this.tabs = new TabBar(island, 'music');
+        this.actor.add_child(this.tabs.actor);
         const top = new St.BoxLayout({style_class: 'iceland-expanded-top'});
         this.cover = new Cover('iceland-cover-big');
         const info = vbox({style_class: 'iceland-info', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
@@ -376,8 +412,8 @@ export class ExpandedMusicView {
 
         const controls = new St.BoxLayout({style_class: 'iceland-controls', x_align: Clutter.ActorAlign.CENTER});
         const button = (icon, cls, cb) => {
-            const b = new St.Button({style_class: `iceland-button ${cls}`, can_focus: true,
-                child: new St.Icon({icon_name: icon})});
+            const b = springy(new St.Button({style_class: `iceland-button ${cls}`, can_focus: true,
+                child: new St.Icon({icon_name: icon})}));
             b.connect('clicked', cb);
             controls.add_child(b);
             return b;
@@ -399,7 +435,7 @@ export class ExpandedMusicView {
     }
 
     padding() {
-        return [16, 18, 14, 16];
+        return [this.tabs.actor.visible ? 8 : 16, 18, 14, 18];
     }
 
     restyle(colors) {
@@ -654,6 +690,12 @@ export class HudView {
     }
 
     show({icon, level, label, overdrive}) {
+        const key = iconKey(icon);
+        if (key !== this._iconKey) {
+            this._iconKey = key;
+            if (this.actor.mapped)
+                (key.includes('muted') ? shake : pop)(this._icon);
+        }
         this._icon.gicon = gicon(icon);
         const hasLevel = level !== null && level !== undefined;
         this._bar.visible = hasLevel;
@@ -692,9 +734,11 @@ export class NoticeView {
         this._subtitle = new Marquee('iceland-notice-subtitle');
         text.add_child(this._title);
         text.add_child(this._subtitle);
-        this._bar = new St.Widget({style_class: 'iceland-notice-bar', y_align: Clutter.ActorAlign.CENTER});
-        this._fill = new St.Widget({style_class: 'iceland-notice-fill'});
-        this._bar.add_child(this._fill);
+        this._bar = new St.BoxLayout({style_class: 'iceland-notice-level'});
+        this._percent = new St.Label({style_class: 'iceland-notice-percent', y_align: Clutter.ActorAlign.CENTER});
+        this._ring = ring(0, [1, 1, 1], 24);
+        this._bar.add_child(this._percent);
+        this._bar.add_child(this._ring);
         this.actor.add_child(this._icon);
         this.actor.add_child(text);
         this.actor.add_child(this._bar);
@@ -711,7 +755,7 @@ export class NoticeView {
         this._subtitle.configure(w, this.island.settings.get_boolean('scroll-titles'));
     }
 
-    show({icon, title, subtitle, color, level, fullColor, onClick}) {
+    show({icon, title, subtitle, color, level, fullColor, onClick, shake: shaking}) {
         this._icon.gicon = gicon(icon);
         this._icon.style = color ? `color: ${color};` : null;
         this._icon.icon_size = fullColor ? 30 : 24;
@@ -721,42 +765,99 @@ export class NoticeView {
         const hasLevel = Number.isFinite(level);
         this._bar.visible = hasLevel;
         if (hasLevel) {
-            this._fill.style = `background-color: ${color ?? '#ffffff'};`;
-            this._fill.set_size(Math.round(46 * Math.max(0, Math.min(1, level))), 6);
+            this._percent.text = `${Math.round(level * 100)}%`;
+            this._percent.style = color ? `color: ${color};` : null;
+            this._ring._rgb = parseHex(color ?? '#ffffff', [1, 1, 1]);
+            this._fillRing(Math.max(0, Math.min(1, level)));
         }
+        (shaking ? shake : pop)(this._icon);
         this.onClick = onClick ?? null;
+    }
+
+    // The ring sweeps up to its level
+    _fillRing(level) {
+        this._sweep?.stop();
+        this._sweep = new Clutter.Timeline({actor: this._ring, duration: 800, progress_mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+        this._ring.setFraction(0);
+        this._sweep.connect('new-frame', t => this._ring.setFraction(level * t.get_progress()));
+        this._sweep.start();
     }
 }
 
-// Small ring that fills up, for download progress
-function ring(fraction, rgb) {
-    const area = new St.DrawingArea({width: 20, height: 20, y_align: Clutter.ActorAlign.CENTER});
-    area._fraction = fraction;
+// An icon that lands with a little bounce
+function pop(icon) {
+    icon.set_pivot_point(0.5, 0.5);
+    icon.remove_all_transitions();
+    icon.set({scale_x: 0.5, scale_y: 0.5, rotation_angle_z: 0});
+    icon.ease({scale_x: 1, scale_y: 1, duration: 420, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+}
+
+// Wobbles from side to side, like a bell
+function shake(icon) {
+    icon.set_pivot_point(0.5, 0.3);
+    icon.remove_all_transitions();
+    icon.set({scale_x: 1, scale_y: 1, rotation_angle_z: 0});
+    const t = new Clutter.KeyframeTransition({property_name: 'rotation-angle-z', duration: 620});
+    t.set_from(0);
+    t.set_to(0);
+    t.set_key_frames([0.15, 0.35, 0.55, 0.75]);
+    t.set_values([18, -15, 10, -6]);
+    icon.add_transition('iceland-shake', t);
+}
+
+// Small ring that fills up, for download and copy progress. A negative fraction means unknown: a short arc that spins
+function ring(fraction, rgb, size = 20) {
+    const area = new St.DrawingArea({width: size, height: size, y_align: Clutter.ActorAlign.CENTER});
     area._rgb = rgb;
+    area.set_pivot_point(0.5, 0.5);
     area.connect('repaint', a => {
         const cr = a.get_context();
         const [w, h] = a.get_surface_size();
         const r = Math.min(w, h) / 2 - 2;
+        const spinning = a._fraction < 0;
         cr.setLineWidth(2.5);
         cr.setSourceRGBA(1, 1, 1, 0.22);
         cr.arc(w / 2, h / 2, r, 0, 2 * Math.PI);
         cr.stroke();
         cr.setSourceRGB(...a._rgb);
         cr.setLineCap(Cairo.LineCap.ROUND);
-        cr.arc(w / 2, h / 2, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.01, a._fraction));
+        const sweep = spinning ? 0.28 : Math.max(0.01, Math.min(1, a._fraction));
+        cr.arc(w / 2, h / 2, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * sweep);
         cr.stroke();
         cr.$dispose();
     });
+    area.setFraction = f => {
+        if (f === area._fraction)
+            return;
+        const wasSpinning = area._fraction < 0;
+        area._fraction = f;
+        if (f < 0 && !wasSpinning) {
+            const t = new Clutter.PropertyTransition({property_name: 'rotation-angle-z', duration: 900, repeat_count: -1});
+            t.set_from(0);
+            t.set_to(360);
+            area.add_transition('iceland-spin', t);
+        } else if (f >= 0 && wasSpinning) {
+            area.remove_transition('iceland-spin');
+            area.rotation_angle_z = 0;
+        }
+        area.queue_repaint();
+    };
+    area.setFraction(fraction);
     return area;
 }
 
-// Ongoing activities (recording, downloads) as small chips
+const iconKey = icon => typeof icon === 'string' ? icon : icon?.to_string?.() ?? '';
+
+// Ongoing activities (recording, downloads, file copies) as small chips.
+// Chips are kept between updates so a spinning ring or a pulse keeps going smoothly
 export class LiveView {
     constructor(island, compact = false) {
         this.island = island;
         this.expanded = false;
         this.compact = compact;
         this.actor = new St.BoxLayout({style_class: compact ? 'iceland-live iceland-live-compact' : 'iceland-live'});
+        this._chips = [];
+        this._shape = null;
     }
 
     padding() {
@@ -765,19 +866,44 @@ export class LiveView {
 
     restyle(colors) {
         this._accent = colors.accent;
+        for (const c of this._chips) {
+            if (c.ring) {
+                c.ring._rgb = c.item.ringColor ?? colors.accent;
+                c.ring.queue_repaint();
+            }
+        }
     }
 
     show(items) {
+        const list = [...items.entries()];
+        const shape = list.map(([key, it]) =>
+            [key, iconKey(it.icon), it.color, !!it.pulse, it.ring !== undefined, !!it.text].join('|')).join('\n');
+        if (shape !== this._shape) {
+            this._shape = shape;
+            this._build(list);
+        }
+        list.forEach(([, item], i) => {
+            const c = this._chips[i];
+            c.item = item;
+            c.chip.reactive = !!item.onClick;
+            c.label?.set_text(item.text);
+            c.ring?.setFraction(item.ring);
+        });
+    }
+
+    _build(list) {
         this.actor.destroy_all_children();
-        for (const [, item] of items) {
-            const chip = new St.Button({style_class: 'iceland-chip', reactive: !!item.onClick, can_focus: false});
+        this._chips = list.map(([, item]) => {
+            const c = {item};
+            const chip = c.chip = new St.Button({style_class: 'iceland-chip', reactive: !!item.onClick, can_focus: false});
             const box = new St.BoxLayout({style_class: 'iceland-chip-box'});
             const icon = new St.Icon({gicon: gicon(item.icon), style_class: 'iceland-chip-icon', y_align: Clutter.ActorAlign.CENTER});
             if (item.color)
                 icon.style = `color: ${item.color};`;
             if (item.ring !== undefined) {
                 const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
-                holder.add_child(ring(item.ring, this._accent ?? [1, 1, 1]));
+                c.ring = ring(item.ring, item.ringColor ?? this._accent ?? [1, 1, 1], this.compact ? 22 : 20);
+                holder.add_child(c.ring);
                 icon.icon_size = 12;
                 icon.x_align = icon.y_align = Clutter.ActorAlign.CENTER;
                 holder.add_child(icon);
@@ -792,13 +918,15 @@ export class LiveView {
                 t.set_to(90);
                 icon.add_transition('iceland-pulse', t);
             }
-            if (item.text && !this.compact)
-                box.add_child(new St.Label({text: item.text, style_class: 'iceland-chip-label', y_align: Clutter.ActorAlign.CENTER}));
+            if (item.text && !this.compact) {
+                c.label = new St.Label({text: item.text, style_class: 'iceland-chip-label', y_align: Clutter.ActorAlign.CENTER});
+                box.add_child(c.label);
+            }
             chip.set_child(box);
-            if (item.onClick)
-                chip.connect('clicked', () => item.onClick());
+            chip.connect('clicked', () => c.item.onClick?.());
             this.actor.add_child(chip);
-        }
+            return c;
+        });
     }
 }
 

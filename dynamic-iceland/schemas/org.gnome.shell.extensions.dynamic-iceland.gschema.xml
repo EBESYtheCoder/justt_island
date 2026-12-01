@@ -384,5 +384,50 @@
       <default>true</default>
       <summary>Keep a notification while the pointer is on it</summary>
     </key>
+    <key name="notch-ears" type="b">
+      <default>true</default>
+      <summary>Concave corners beside the notch</summary>
+    </key>
+    <key name="show-pages" type="b">
+      <default>true</default>
+      <summary>Home, timer and controls pages in the expanded island</summary>
+    </key>
+    <key name="sneak-peek" type="b">
+      <default>true</default>
+      <summary>Show the title briefly when the song changes</summary>
+    </key>
+    <key name="swipe-tracks" type="b">
+      <default>true</default>
+      <summary>Two-finger sideways swipe changes track</summary>
+    </key>
+    <key name="show-privacy" type="b">
+      <default>true</default>
+      <summary>Microphone and camera dots</summary>
+    </key>
+    <key name="show-focus" type="b">
+      <default>true</default>
+      <summary>Do Not Disturb changes</summary>
+    </key>
+    <key name="show-network" type="b">
+      <default>true</default>
+      <summary>Network changes</summary>
+    </key>
+    <key name="show-drives" type="b">
+      <default>true</default>
+      <summary>Drives connecting</summary>
+    </key>
+    <key name="show-unlock" type="b">
+      <default>true</default>
+      <summary>Unlock animation</summary>
+    </key>
+    <key name="timer-sound" type="b">
+      <default>true</default>
+      <summary>Sound when the timer ends</summary>
+    </key>
+    <key name="calendar-reminder" type="i">
+      <range min="0" max="60"/>
+      <default>5</default>
+      <summary>Minutes before an event to show it, 0 is off</summary>
+    </key>
   </schema>
 </schemalist>

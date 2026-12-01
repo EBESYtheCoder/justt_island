@@ -23,6 +23,7 @@ export class PowerService {
                     return;
                 }
                 this._state = this._get('State');
+                this._publish();
                 this._proxy.connectObject('g-properties-changed', () => this._changed(), this);
             });
     }
@@ -37,7 +38,15 @@ export class PowerService {
         return this._proxy.get_cached_property(name)?.unpack();
     }
 
+    _publish() {
+        if (!this._get('IsPresent'))
+            return;
+        this._island.setBattery({percent: Math.round(this._get('Percentage') ?? 0),
+            icon: this._get('IconName') || 'battery-symbolic', charging: onMains(this._get('State'))});
+    }
+
     _changed() {
+        this._publish();
         const state = this._get('State');
         const percent = Math.round(this._get('Percentage') ?? 0);
         const isPresent = this._get('IsPresent');
