@@ -295,7 +295,7 @@ export class HevyService extends EventEmitter {
         this._cancellable = new Gio.Cancellable();
         this.refresh();
         const minutes = Math.max(2, this._settings.get_int('hevy-refresh-minutes'));
-        this._timer = GLib.timeout_add_seconds(minutes * 60, () => {
+        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, minutes * 60, () => {
             this.refresh();
             return GLib.SOURCE_CONTINUE;
         });
