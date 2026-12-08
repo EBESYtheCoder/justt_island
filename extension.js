@@ -25,7 +25,7 @@ const SERVICES = [MediaService, OsdService, PowerService, BluetoothService, Reco
 // Extensions are off on the lock screen, so being turned on again can mean the screen was just unlocked
 let wasLocked = false;
 
-export default class DynamicIceLand extends Extension {
+export default class JusttIsland extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._island = new Island(this._settings, () => this.openPreferences());
@@ -35,7 +35,7 @@ export default class DynamicIceLand extends Extension {
             try {
                 this._services.push(new Service(this._island, this._settings));
             } catch (e) {
-                console.warn(`Dynamic iceLand: ${Service.name} unavailable: ${e.message}`);
+                console.warn(`Justt Island: ${Service.name} unavailable: ${e.message}`);
             }
         }
         if (wasLocked && this._settings.get_boolean('show-unlock'))
@@ -50,7 +50,7 @@ export default class DynamicIceLand extends Extension {
             try {
                 service.destroy();
             } catch (e) {
-                console.warn(`Dynamic iceLand: ${e.message}`);
+                console.warn(`Justt Island: ${e.message}`);
             }
         });
         this._services = null;

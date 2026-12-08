@@ -16,7 +16,7 @@ export class DrivesService {
                     try {
                         Gio.AppInfo.launch_default_for_uri(mount.get_root().get_uri(), global.create_app_launch_context(0, -1));
                     } catch (e) {
-                        console.debug(`Dynamic iceLand: ${e.message}`);
+                        console.debug(`Justt Island: ${e.message}`);
                     }
                 } : null,
             });

@@ -1,14 +1,14 @@
 {
-  "name": "Dynamic iceLand",
+  "name": "Justt Island",
   "description": "A Dynamic Island for GNOME that sits at the top of the screen and springs open on hover.\n\n\u2022 Music from any player: cover art, title and artist, real-time audio visualizer (with cava), seek bar you can drag, shuffle and repeat\n\u2022 Colours that follow the album art\n\u2022 Volume and brightness pop-ups in place of GNOME's\n\u2022 Charger, low battery, Bluetooth devices, Caps Lock\n\u2022 Synced lyrics, from your .lrc files or lrclib.net (the song title, artist and album are sent there; can be turned off)\n\u2022 Notifications as a small card: app icon, message and sender\n\u2022 Screen recording timer, download progress and file copy, move, compress and extract progress, split off into a side bubble\n\u2022 Pages in the expanded island: calendar with your next events, timer and stopwatch, quick switches with CPU, memory and battery\n\u2022 Microphone and camera dots, Do Not Disturb, network and USB drive notices, event reminders\n\u2022 Notch style with curved corners, and presets\n\u2022 Scroll for volume or tracks; choose what left, double, middle and right click do\n\u2022 Over 90 settings",
-  "uuid": "dynamic-iceland@ice",
-  "settings-schema": "org.gnome.shell.extensions.dynamic-iceland",
+  "uuid": "justt_island@justt",
+  "settings-schema": "org.gnome.shell.extensions.justt-island",
   "shell-version": [
     "49",
     "50",
     "51"
   ],
-  "version": 5,
-  "version-name": "1.6",
-  "url": "https://github.com/icesys/dynamic_iceland"
+  "version": 6,
+  "version-name": "1.7",
+  "url": "https://github.com/EBESYtheCoder/justt_island"
 }

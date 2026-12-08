@@ -30,7 +30,7 @@ function vbox(props = {}) {
 // Rounded cover art. The image is a small PNG from the cache (see art.js).
 class Cover {
     constructor(styleClass) {
-        this.actor = new St.Bin({style_class: `iceland-cover ${styleClass}`, y_align: Clutter.ActorAlign.CENTER});
+        this.actor = new St.Bin({style_class: `justt-cover ${styleClass}`, y_align: Clutter.ActorAlign.CENTER});
         this.actor.connect('destroy', () => {
             this._dead = true;
         });
@@ -38,7 +38,7 @@ class Cover {
         this._size = 0;
         this._radius = 0;
         this._border = '';
-        this._placeholder = new St.Icon({icon_name: 'audio-x-generic-symbolic', style_class: 'iceland-cover-placeholder'});
+        this._placeholder = new St.Icon({icon_name: 'audio-x-generic-symbolic', style_class: 'justt-cover-placeholder'});
         this.actor.set_child(this._placeholder);
     }
 
@@ -86,11 +86,11 @@ class Cover {
 
     // Vinyl mode: keeps turning while music plays
     spin(on) {
-        const running = !!this.actor.get_transition('iceland-spin');
+        const running = !!this.actor.get_transition('justt-spin');
         if (on === running)
             return;
         if (!on) {
-            this.actor.remove_transition('iceland-spin');
+            this.actor.remove_transition('justt-spin');
             return;
         }
         this.actor.set_pivot_point(0.5, 0.5);
@@ -99,11 +99,11 @@ class Cover {
             progress_mode: Clutter.AnimationMode.LINEAR});
         t.set_from(start);
         t.set_to(start + 360);
-        this.actor.add_transition('iceland-spin', t);
+        this.actor.add_transition('justt-spin', t);
     }
 
     unspin() {
-        this.actor.remove_transition('iceland-spin');
+        this.actor.remove_transition('justt-spin');
         this.actor.rotation_angle_z = 0;
     }
 }
@@ -206,12 +206,12 @@ export class CompactMusicView {
     constructor(island) {
         this.island = island;
         this.expanded = false;
-        this.actor = new St.BoxLayout({style_class: 'iceland-compact'});
-        this.cover = new Cover('iceland-cover-small');
-        this.text = vbox({style_class: 'iceland-compact-text', y_align: Clutter.ActorAlign.CENTER});
-        this.title = new Marquee('iceland-compact-title');
-        this.artist = new Marquee('iceland-compact-artist');
-        this.lyric = new Marquee('iceland-compact-lyric');
+        this.actor = new St.BoxLayout({style_class: 'justt-compact'});
+        this.cover = new Cover('justt-cover-small');
+        this.text = vbox({style_class: 'justt-compact-text', y_align: Clutter.ActorAlign.CENTER});
+        this.title = new Marquee('justt-compact-title');
+        this.artist = new Marquee('justt-compact-artist');
+        this.lyric = new Marquee('justt-compact-lyric');
         this.text.add_child(this.title);
         this.text.add_child(this.artist);
         this.text.add_child(this.lyric);
@@ -286,11 +286,11 @@ export class CompactMusicView {
 // Seek bar with a draggable feel: click or drag anywhere on it
 class SeekBar {
     constructor(onSeek) {
-        this.actor = new St.BoxLayout({style_class: 'iceland-seek-row'});
-        this._elapsed = new St.Label({style_class: 'iceland-time', y_align: Clutter.ActorAlign.CENTER});
-        this._remaining = new St.Label({style_class: 'iceland-time', y_align: Clutter.ActorAlign.CENTER});
-        this._track = new St.Widget({style_class: 'iceland-seek', reactive: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        this._fill = new St.Widget({style_class: 'iceland-seek-fill'});
+        this.actor = new St.BoxLayout({style_class: 'justt-seek-row'});
+        this._elapsed = new St.Label({style_class: 'justt-time', y_align: Clutter.ActorAlign.CENTER});
+        this._remaining = new St.Label({style_class: 'justt-time', y_align: Clutter.ActorAlign.CENTER});
+        this._track = new St.Widget({style_class: 'justt-seek', reactive: true, x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this._fill = new St.Widget({style_class: 'justt-seek-fill'});
         this._track.add_child(this._fill);
         this.actor.add_child(this._elapsed);
         this.actor.add_child(this._track);
@@ -369,20 +369,20 @@ export class ExpandedMusicView {
         this._poll = 0;
         this._cancellable = new Gio.Cancellable();
 
-        this.actor = vbox({style_class: 'iceland-expanded'});
+        this.actor = vbox({style_class: 'justt-expanded'});
         this.tabs = new TabBar(island, 'music');
         this.actor.add_child(this.tabs.actor);
-        const top = new St.BoxLayout({style_class: 'iceland-expanded-top'});
-        this.cover = new Cover('iceland-cover-big');
-        const info = vbox({style_class: 'iceland-info', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        this._sourceRow = new St.BoxLayout({style_class: 'iceland-source'});
-        this._sourceIcon = new St.Icon({style_class: 'iceland-source-icon'});
-        this._sourceName = new St.Label({style_class: 'iceland-source-name', y_align: Clutter.ActorAlign.CENTER});
+        const top = new St.BoxLayout({style_class: 'justt-expanded-top'});
+        this.cover = new Cover('justt-cover-big');
+        const info = vbox({style_class: 'justt-info', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this._sourceRow = new St.BoxLayout({style_class: 'justt-source'});
+        this._sourceIcon = new St.Icon({style_class: 'justt-source-icon'});
+        this._sourceName = new St.Label({style_class: 'justt-source-name', y_align: Clutter.ActorAlign.CENTER});
         this._sourceName.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._sourceRow.add_child(this._sourceIcon);
         this._sourceRow.add_child(this._sourceName);
-        this.title = new Marquee('iceland-title');
-        this.artist = new Marquee('iceland-artist');
+        this.title = new Marquee('justt-title');
+        this.artist = new Marquee('justt-artist');
         info.add_child(this._sourceRow);
         info.add_child(this.title);
         info.add_child(this.artist);
@@ -394,10 +394,10 @@ export class ExpandedMusicView {
         this.actor.add_child(top);
 
         this.lyrics = island.lyrics;
-        this._lyricsBox = vbox({style_class: 'iceland-lyrics'});
-        this._lyricPrev = wrapLabel('iceland-lyric iceland-lyric-near');
-        this._lyricNow = wrapLabel('iceland-lyric iceland-lyric-now');
-        this._lyricNext = wrapLabel('iceland-lyric iceland-lyric-near');
+        this._lyricsBox = vbox({style_class: 'justt-lyrics'});
+        this._lyricPrev = wrapLabel('justt-lyric justt-lyric-near');
+        this._lyricNow = wrapLabel('justt-lyric justt-lyric-now');
+        this._lyricNext = wrapLabel('justt-lyric justt-lyric-near');
         [this._lyricPrev, this._lyricNow, this._lyricNext].forEach(l => this._lyricsBox.add_child(l));
         this.actor.add_child(this._lyricsBox);
 
@@ -410,19 +410,19 @@ export class ExpandedMusicView {
         });
         this.actor.add_child(this.seek.actor);
 
-        const controls = new St.BoxLayout({style_class: 'iceland-controls', x_align: Clutter.ActorAlign.CENTER});
+        const controls = new St.BoxLayout({style_class: 'justt-controls', x_align: Clutter.ActorAlign.CENTER});
         const button = (icon, cls, cb) => {
-            const b = springy(new St.Button({style_class: `iceland-button ${cls}`, can_focus: true,
+            const b = springy(new St.Button({style_class: `justt-button ${cls}`, can_focus: true,
                 child: new St.Icon({icon_name: icon})}));
             b.connect('clicked', cb);
             controls.add_child(b);
             return b;
         };
-        this._shuffle = button('media-playlist-shuffle-symbolic', 'iceland-toggle', () => this._toggleShuffle());
+        this._shuffle = button('media-playlist-shuffle-symbolic', 'justt-toggle', () => this._toggleShuffle());
         this._prev = button('media-skip-backward-symbolic', '', () => this.player?.previous());
-        this._play = button('media-playback-start-symbolic', 'iceland-play', () => this.player?.playPause());
+        this._play = button('media-playback-start-symbolic', 'justt-play', () => this.player?.playPause());
         this._next = button('media-skip-forward-symbolic', '', () => this.player?.next());
-        this._repeat = button('media-playlist-repeat-symbolic', 'iceland-toggle', () => this._cycleRepeat());
+        this._repeat = button('media-playlist-repeat-symbolic', 'justt-toggle', () => this._cycleRepeat());
         this.actor.add_child(controls);
 
         this.actor.connect('notify::mapped', () => this._syncPolling());
@@ -616,12 +616,12 @@ export class NotificationView {
     constructor(island) {
         this.island = island;
         this.expanded = true;
-        this.actor = new St.BoxLayout({style_class: 'iceland-notification'});
-        this._icon = new St.Icon({style_class: 'iceland-notification-icon', y_align: Clutter.ActorAlign.CENTER});
-        this._text = vbox({style_class: 'iceland-notification-text', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
-        this._message = wrapLabel('iceland-notification-message');
+        this.actor = new St.BoxLayout({style_class: 'justt-notification'});
+        this._icon = new St.Icon({style_class: 'justt-notification-icon', y_align: Clutter.ActorAlign.CENTER});
+        this._text = vbox({style_class: 'justt-notification-text', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this._message = wrapLabel('justt-notification-message');
         this._message.clip_to_allocation = true;
-        this._from = new St.Label({style_class: 'iceland-notification-from'});
+        this._from = new St.Label({style_class: 'justt-notification-from'});
         this._from.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._text.add_child(this._message);
         this._text.add_child(this._from);
@@ -666,13 +666,13 @@ export class HudView {
     constructor(island) {
         this.island = island;
         this.expanded = false;
-        this.actor = new St.BoxLayout({style_class: 'iceland-hud'});
-        this._icon = new St.Icon({style_class: 'iceland-hud-icon', y_align: Clutter.ActorAlign.CENTER});
-        this._bar = new St.Widget({style_class: 'iceland-hud-bar', y_align: Clutter.ActorAlign.CENTER});
-        this._fill = new St.Widget({style_class: 'iceland-hud-fill'});
+        this.actor = new St.BoxLayout({style_class: 'justt-hud'});
+        this._icon = new St.Icon({style_class: 'justt-hud-icon', y_align: Clutter.ActorAlign.CENTER});
+        this._bar = new St.Widget({style_class: 'justt-hud-bar', y_align: Clutter.ActorAlign.CENTER});
+        this._fill = new St.Widget({style_class: 'justt-hud-fill'});
         this._bar.add_child(this._fill);
-        this._value = new St.Label({style_class: 'iceland-hud-value', y_align: Clutter.ActorAlign.CENTER});
-        this._label = new St.Label({style_class: 'iceland-hud-label', y_align: Clutter.ActorAlign.CENTER});
+        this._value = new St.Label({style_class: 'justt-hud-value', y_align: Clutter.ActorAlign.CENTER});
+        this._label = new St.Label({style_class: 'justt-hud-label', y_align: Clutter.ActorAlign.CENTER});
         this.actor.add_child(this._icon);
         this.actor.add_child(this._bar);
         this.actor.add_child(this._label);
@@ -727,15 +727,15 @@ export class NoticeView {
     constructor(island) {
         this.island = island;
         this.expanded = false;
-        this.actor = new St.BoxLayout({style_class: 'iceland-notice'});
-        this._icon = new St.Icon({style_class: 'iceland-notice-icon', y_align: Clutter.ActorAlign.CENTER});
-        const text = vbox({y_align: Clutter.ActorAlign.CENTER, style_class: 'iceland-notice-text'});
-        this._title = new Marquee('iceland-notice-title');
-        this._subtitle = new Marquee('iceland-notice-subtitle');
+        this.actor = new St.BoxLayout({style_class: 'justt-notice'});
+        this._icon = new St.Icon({style_class: 'justt-notice-icon', y_align: Clutter.ActorAlign.CENTER});
+        const text = vbox({y_align: Clutter.ActorAlign.CENTER, style_class: 'justt-notice-text'});
+        this._title = new Marquee('justt-notice-title');
+        this._subtitle = new Marquee('justt-notice-subtitle');
         text.add_child(this._title);
         text.add_child(this._subtitle);
-        this._bar = new St.BoxLayout({style_class: 'iceland-notice-level'});
-        this._percent = new St.Label({style_class: 'iceland-notice-percent', y_align: Clutter.ActorAlign.CENTER});
+        this._bar = new St.BoxLayout({style_class: 'justt-notice-level'});
+        this._percent = new St.Label({style_class: 'justt-notice-percent', y_align: Clutter.ActorAlign.CENTER});
         this._ring = ring(0, [1, 1, 1], 24);
         this._bar.add_child(this._percent);
         this._bar.add_child(this._ring);
@@ -802,7 +802,7 @@ function shake(icon) {
     t.set_to(0);
     t.set_key_frames([0.15, 0.35, 0.55, 0.75]);
     t.set_values([18, -15, 10, -6]);
-    icon.add_transition('iceland-shake', t);
+    icon.add_transition('justt-shake', t);
 }
 
 // Small ring that fills up, for download and copy progress. A negative fraction means unknown: a short arc that spins
@@ -835,9 +835,9 @@ function ring(fraction, rgb, size = 20) {
             const t = new Clutter.PropertyTransition({property_name: 'rotation-angle-z', duration: 900, repeat_count: -1});
             t.set_from(0);
             t.set_to(360);
-            area.add_transition('iceland-spin', t);
+            area.add_transition('justt-spin', t);
         } else if (f >= 0 && wasSpinning) {
-            area.remove_transition('iceland-spin');
+            area.remove_transition('justt-spin');
             area.rotation_angle_z = 0;
         }
         area.queue_repaint();
@@ -855,7 +855,7 @@ export class LiveView {
         this.island = island;
         this.expanded = false;
         this.compact = compact;
-        this.actor = new St.BoxLayout({style_class: compact ? 'iceland-live iceland-live-compact' : 'iceland-live'});
+        this.actor = new St.BoxLayout({style_class: compact ? 'justt-live justt-live-compact' : 'justt-live'});
         this._chips = [];
         this._shape = null;
     }
@@ -895,9 +895,9 @@ export class LiveView {
         this.actor.destroy_all_children();
         this._chips = list.map(([, item]) => {
             const c = {item};
-            const chip = c.chip = new St.Button({style_class: 'iceland-chip', reactive: !!item.onClick, can_focus: false});
-            const box = new St.BoxLayout({style_class: 'iceland-chip-box'});
-            const icon = new St.Icon({gicon: gicon(item.icon), style_class: 'iceland-chip-icon', y_align: Clutter.ActorAlign.CENTER});
+            const chip = c.chip = new St.Button({style_class: 'justt-chip', reactive: !!item.onClick, can_focus: false});
+            const box = new St.BoxLayout({style_class: 'justt-chip-box'});
+            const icon = new St.Icon({gicon: gicon(item.icon), style_class: 'justt-chip-icon', y_align: Clutter.ActorAlign.CENTER});
             if (item.color)
                 icon.style = `color: ${item.color};`;
             if (item.ring !== undefined) {
@@ -916,10 +916,10 @@ export class LiveView {
                     auto_reverse: true, progress_mode: Clutter.AnimationMode.EASE_IN_OUT_SINE});
                 t.set_from(255);
                 t.set_to(90);
-                icon.add_transition('iceland-pulse', t);
+                icon.add_transition('justt-pulse', t);
             }
             if (item.text && !this.compact) {
-                c.label = new St.Label({text: item.text, style_class: 'iceland-chip-label', y_align: Clutter.ActorAlign.CENTER});
+                c.label = new St.Label({text: item.text, style_class: 'justt-chip-label', y_align: Clutter.ActorAlign.CENTER});
                 box.add_child(c.label);
             }
             chip.set_child(box);
@@ -935,8 +935,8 @@ export class IdleView {
     constructor(island) {
         this.island = island;
         this.expanded = false;
-        this.actor = new St.BoxLayout({style_class: 'iceland-idle'});
-        this._label = new St.Label({style_class: 'iceland-idle-clock', y_align: Clutter.ActorAlign.CENTER, x_expand: true,
+        this.actor = new St.BoxLayout({style_class: 'justt-idle'});
+        this._label = new St.Label({style_class: 'justt-idle-clock', y_align: Clutter.ActorAlign.CENTER, x_expand: true,
             x_align: Clutter.ActorAlign.CENTER});
         this.actor.add_child(this._label);
         this._clock = new GnomeDesktop.WallClock({time_only: true});

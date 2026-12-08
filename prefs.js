@@ -52,6 +52,11 @@ const CHOICES = {
 };
 
 const PRESETS = {
+    'Justt Island': {'attach-to-top': false, 'notch-ears': false, 'top-offset': 10, 'compact-art-size': 28,
+        'idle-width': 185, 'compact-min-width': 172, 'compact-show-title': false, 'compact-show-artist': false,
+        'lyrics-compact': 'off', 'expanded-width': 400, 'expanded-art-size': 84, 'expanded-radius': 34,
+        'background-color': '#000000', 'background-from-art': false, 'background-opacity': 100, 'outline': false,
+        'animation-speed': 115, 'bounciness': 55, 'hover-scale': 0, 'hover-open-delay': 90, 'hide-gnome-banners': true},
     'Mac notch': {'attach-to-top': true, 'notch-ears': true, 'top-offset': 0, 'compact-art-size': 24, 'idle-width': 185,
         'compact-min-width': 265, 'compact-show-title': false, 'compact-show-artist': false, 'lyrics-compact': 'off',
         'expanded-width': 420, 'expanded-art-size': 84, 'expanded-radius': 26, 'background-color': '#000000',
@@ -62,7 +67,7 @@ const PRESETS = {
         'background-from-art': false, 'background-opacity': 100, 'outline': false},
 };
 
-export default class DynamicIceLandPrefs extends ExtensionPreferences {
+export default class JusttIslandPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const s = this.getSettings();
         window._settings = s;
@@ -144,7 +149,7 @@ export default class DynamicIceLandPrefs extends ExtensionPreferences {
         g.add(b.text('lyrics-folder', 'Lyrics folder'));
         const clear = new Adw.ButtonRow({title: 'Clear saved lyrics'});
         clear.connect('activated', () => {
-            const dir = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_cache_dir(), 'dynamic-iceland', 'lyrics']));
+            const dir = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_cache_dir(), 'justt-island', 'lyrics']));
             try {
                 const e = dir.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
                 let info;

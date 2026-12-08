@@ -56,7 +56,7 @@ export class Island {
 
         // Blur my Shell's glass sits behind this layer, which shows only under the expanded island.
         // A layer of its own, as Blur my Shell finds its targets when they're added, not later.
-        this._glass = new St.Widget({style_class: `iceland-glass ${GLASS_REQUEST}`, visible: false, opacity: 0});
+        this._glass = new St.Widget({style_class: `justt-glass ${GLASS_REQUEST}`, visible: false, opacity: 0});
         this.timer = new Timer(this, settings);
         this.agenda = new Agenda(this, settings);
         this._page = 'home';
@@ -69,7 +69,7 @@ export class Island {
         });
         this._dots = {mic: '#ff9f0a', camera: '#30d158'};
         this.actor = new St.Widget({
-            style_class: 'iceland',
+            style_class: 'justt',
             reactive: true,
             track_hover: true,
             clip_to_allocation: true,
@@ -77,7 +77,7 @@ export class Island {
             opacity: 0,
         });
         this._bubble = new St.Widget({
-            style_class: 'iceland iceland-bubble',
+            style_class: 'justt justt-bubble',
             reactive: true,
             visible: false,
             opacity: 0,

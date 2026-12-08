@@ -6,7 +6,7 @@ import {paletteFromPixels} from '../lib/color.js';
 
 const MAX_SOURCE_BYTES = 15 * 1024 * 1024;
 const SIZE = 256;
-const CACHE = GLib.build_filenamev([GLib.get_user_cache_dir(), 'dynamic-iceland']);
+const CACHE = GLib.build_filenamev([GLib.get_user_cache_dir(), 'justt-island']);
 const CACHE_LIMIT = 300;
 
 // Turns a cover URL (file:// or http(s)://) into a small PNG in the cache plus its colour palette.

@@ -5,7 +5,7 @@ import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 import * as Mpris from '../lib/mpris.js';
 
-const CACHE = GLib.build_filenamev([GLib.get_user_cache_dir(), 'dynamic-iceland', 'lyrics']);
+const CACHE = GLib.build_filenamev([GLib.get_user_cache_dir(), 'justt-island', 'lyrics']);
 const API = 'https://lrclib.net/api';
 const MISS_RETRY_US = 3 * 24 * 3600 * 1e6; // look again for lyrics that weren't there 3 days ago
 const RESYNC_MS = 3000;
@@ -65,7 +65,7 @@ function writeFile(path, text) {
         Gio.File.new_for_path(path).replace_contents_async(new TextEncoder().encode(text), null, false,
             Gio.FileCreateFlags.REPLACE_DESTINATION, null, null);
     } catch (e) {
-        console.debug(`Dynamic iceLand: lyrics cache: ${e.message}`);
+        console.debug(`Justt Island: lyrics cache: ${e.message}`);
     }
 }
 
@@ -161,7 +161,7 @@ export class Lyrics extends EventEmitter {
             this._position = 0;
             this._sampled = GLib.get_monotonic_time();
             this.resync();
-        }).catch(e => console.debug(`Dynamic iceLand: lyrics: ${e.message}`));
+        }).catch(e => console.debug(`Justt Island: lyrics: ${e.message}`));
     }
 
     async _find(player, cancellable) {
@@ -255,7 +255,7 @@ export class Lyrics extends EventEmitter {
     _get(endpoint, params, cancellable) {
         if (!this._session) {
             this._session = new Soup.Session({timeout: 12,
-                user_agent: 'Dynamic iceLand GNOME extension (https://github.com/icesys/dynamic_iceland)'});
+                user_agent: 'Justt Island GNOME extension (https://github.com/EBESYtheCoder/justt_island)'});
         }
         const query = Object.entries(params).filter(([, v]) => v !== undefined && v !== '')
             .map(([k, v]) => `${k}=${GLib.Uri.escape_string(String(v), null, false)}`).join('&');

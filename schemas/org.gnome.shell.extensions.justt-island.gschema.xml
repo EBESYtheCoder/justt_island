@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.dynamic-iceland" path="/org/gnome/shell/extensions/dynamic-iceland/">
+  <schema id="org.gnome.shell.extensions.justt-island" path="/org/gnome/shell/extensions/justt-island/">
     <key name="top-offset" type="i">
       <range min="0" max="300"/>
       <default>6</default>

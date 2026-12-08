@@ -53,7 +53,7 @@ export class NotificationService {
             try {
                 notification.activate();
             } catch (e) {
-                console.debug(`Dynamic iceLand: ${e}`);
+                console.debug(`Justt Island: ${e}`);
             }
         };
         let shown;

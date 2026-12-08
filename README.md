@@ -1,8 +1,11 @@
-# Dynamic iceLand
+# Justt Island
 
 A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the screen and springs open when you hover it.
 
-Current version: **1.5**
+Justt Island is a fork of [dynamic iceLand](https://github.com/icesys/dynamic_iceland) by icesys, with a floating HIG
+layout, a live clock in the idle pill and a Hevy fitness integration.
+
+Current version: **1.7**
 
 ## Features
 
@@ -44,11 +47,11 @@ off in the settings.
 
 ## Install from source
 
-    git clone https://github.com/icesys/dynamic_iceland.git
-    cp -r dynamic_iceland/dynamic-iceland ~/.local/share/gnome-shell/extensions/dynamic-iceland@ice
-    glib-compile-schemas ~/.local/share/gnome-shell/extensions/dynamic-iceland@ice/schemas
+    git clone https://github.com/EBESYtheCoder/justt_island.git
+    rsync -a --exclude .git justt_island/ ~/.local/share/gnome-shell/extensions/justt_island@justt/
+    glib-compile-schemas ~/.local/share/gnome-shell/extensions/justt_island@justt/schemas
     # log out and back in (Wayland), then:
-    gnome-extensions enable dynamic-iceland@ice
+    gnome-extensions enable justt_island@justt
 
 Optional: install `cava` for the real audio visualizer.
 
@@ -60,17 +63,28 @@ the extension's Preferences → Hevy page, press the check button, and hit Test.
 - **Fitness tab**: today's planned routine, this week's sessions, sets and volume, body weight
   (with a 30-day change), body fat and your two most recent workouts.
 - **Weekly plan**: assign a Hevy routine to each weekday; the island uses it to say what's on today.
-- **Read-only**: only `GET` requests. Data is cached in `~/.cache/dynamic-iceland/hevy.json` and
+- **Read-only**: only `GET` requests. Data is cached in `~/.cache/justt-island/hevy.json` and
   refreshed every 10 minutes by default (well under Hevy's 1,000 requests / 5 minutes limit).
 - **Units**: kilograms or pounds; the API always returns kilograms.
 
 ## Build the upload zip for extensions.gnome.org
 
-From the `dynamic-iceland` folder:
+From the repo root:
 
     gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=LICENSE .
 
 ## Changelog
+
+### 1.7
+- Renamed the project to Justt Island (repo, UUID, schema and settings path)
+- Flattened the repository so it is the extension itself
+- Floating HIG layout: 10 px gap, fully rounded, no notch ears
+- Live clock in the idle pill with the Inter typeface
+- Hevy fitness tab: today's plan, weekly volume, body measurements and recent workouts
+- Strict-black background and simplified preferences
+
+### 1.6
+- Floating layout and Hevy integration (initial release)
 
 ### 1.5
 - Home, timer and controls pages in the expanded island

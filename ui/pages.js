@@ -39,19 +39,19 @@ export const PAGES = [
 // Row of page buttons across the top of every expanded page, with the battery at the right end
 export class TabBar {
     constructor(island, current) {
-        this.actor = new St.BoxLayout({style_class: 'iceland-tabs'});
+        this.actor = new St.BoxLayout({style_class: 'justt-tabs'});
         this._tabs = {};
         for (const [page, icon] of PAGES) {
-            const b = springy(new St.Button({style_class: 'iceland-tab', can_focus: true, accessible_name: page,
+            const b = springy(new St.Button({style_class: 'justt-tab', can_focus: true, accessible_name: page,
                 child: new St.Icon({icon_name: icon, icon_size: 14})}));
             if (page === current)
-                b.add_style_class_name('iceland-tab-on');
+                b.add_style_class_name('justt-tab-on');
             b.connect('clicked', () => island.showPage(page));
             this.actor.add_child(b);
             this._tabs[page] = b;
         }
         this.actor.add_child(new St.Widget({x_expand: true}));
-        this._percent = new St.Label({style_class: 'iceland-tab-battery', y_align: CENTER, visible: false});
+        this._percent = new St.Label({style_class: 'justt-tab-battery', y_align: CENTER, visible: false});
         this._icon = new St.Icon({icon_size: 16, y_align: CENTER, visible: false});
         this.actor.add_child(this._percent);
         this.actor.add_child(this._icon);
@@ -74,7 +74,7 @@ class Page {
     constructor(island, name) {
         this.island = island;
         this.expanded = true;
-        this.actor = vbox({style_class: 'iceland-page'});
+        this.actor = vbox({style_class: 'justt-page'});
         this.tabs = new TabBar(island, name);
         this.actor.add_child(this.tabs.actor);
         this._tick = 0;
@@ -128,29 +128,29 @@ const clock = date => GLib.DateTime.new_from_unix_local(Math.floor(date.getTime(
 export class HomePage extends Page {
     constructor(island) {
         super(island, 'home');
-        const top = new St.BoxLayout({style_class: 'iceland-home-top'});
+        const top = new St.BoxLayout({style_class: 'justt-home-top'});
         const left = vbox({x_expand: true, y_align: CENTER});
-        this._weekday = new St.Label({style_class: 'iceland-home-weekday'});
-        this._date = new St.Label({style_class: 'iceland-home-date'});
+        this._weekday = new St.Label({style_class: 'justt-home-weekday'});
+        this._date = new St.Label({style_class: 'justt-home-date'});
         left.add_child(this._weekday);
         left.add_child(this._date);
-        this._clock = new St.Label({style_class: 'iceland-home-clock', y_align: CENTER});
+        this._clock = new St.Label({style_class: 'justt-home-clock', y_align: CENTER});
         top.add_child(left);
         top.add_child(this._clock);
         this.actor.add_child(top);
-        const week = new St.BoxLayout({style_class: 'iceland-week', x_expand: true});
+        const week = new St.BoxLayout({style_class: 'justt-week', x_expand: true});
         week.layout_manager.homogeneous = true;
         this._days = Array.from({length: 7}, () => {
-            const box = vbox({x_expand: true, style_class: 'iceland-day'});
-            const name = new St.Label({style_class: 'iceland-day-name', x_align: CENTER});
-            const number = new St.Label({style_class: 'iceland-day-number', x_align: CENTER});
-            const dot = new St.Widget({style_class: 'iceland-day-dot', x_align: CENTER});
+            const box = vbox({x_expand: true, style_class: 'justt-day'});
+            const name = new St.Label({style_class: 'justt-day-name', x_align: CENTER});
+            const number = new St.Label({style_class: 'justt-day-number', x_align: CENTER});
+            const dot = new St.Widget({style_class: 'justt-day-dot', x_align: CENTER});
             [name, number, dot].forEach(a => box.add_child(a));
             week.add_child(box);
             return {name, number, dot};
         });
         this.actor.add_child(week);
-        this._events = vbox({style_class: 'iceland-events'});
+        this._events = vbox({style_class: 'justt-events'});
         this.actor.add_child(this._events);
     }
 
@@ -169,7 +169,7 @@ export class HomePage extends Page {
             const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
             d.name.text = GLib.DateTime.new_from_unix_local(Math.floor(day.getTime() / 1000) + 43200).format('%a').slice(0, 2);
             d.number.text = String(day.getDate());
-            d.number[sameDay(day, today) ? 'add_style_class_name' : 'remove_style_class_name']('iceland-today');
+            d.number[sameDay(day, today) ? 'add_style_class_name' : 'remove_style_class_name']('justt-today');
             d.dot.opacity = this.island.agenda.between(day, next).length ? 255 : 0;
         });
         this._syncEvents(today);
@@ -188,14 +188,14 @@ export class HomePage extends Page {
         this._key = key;
         this._events.destroy_all_children();
         if (!rows.length)
-            this._events.add_child(new St.Label({text: 'Nothing coming up', style_class: 'iceland-event-none', x_align: CENTER, x_expand: true}));
+            this._events.add_child(new St.Label({text: 'Nothing coming up', style_class: 'justt-event-none', x_align: CENTER, x_expand: true}));
         for (const [when, title] of rows) {
-            const row = new St.BoxLayout({style_class: 'iceland-event'});
-            const label = new St.Label({text: title, style_class: 'iceland-event-title', x_expand: true, y_align: CENTER});
+            const row = new St.BoxLayout({style_class: 'justt-event'});
+            const label = new St.Label({text: title, style_class: 'justt-event-title', x_expand: true, y_align: CENTER});
             label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-            row.add_child(new St.Widget({style_class: 'iceland-event-bar'}));
+            row.add_child(new St.Widget({style_class: 'justt-event-bar'}));
             row.add_child(label);
-            row.add_child(new St.Label({text: when, style_class: 'iceland-event-time', y_align: CENTER}));
+            row.add_child(new St.Label({text: when, style_class: 'justt-event-time', y_align: CENTER}));
             this._events.add_child(row);
         }
         this.island.relayout();
@@ -206,26 +206,26 @@ export class HomePage extends Page {
 export class TimerPage extends Page {
     constructor(island) {
         super(island, 'timer');
-        this._time = new St.Label({style_class: 'iceland-timer-time', x_align: CENTER});
+        this._time = new St.Label({style_class: 'justt-timer-time', x_align: CENTER});
         this.actor.add_child(this._time);
-        const track = this._track = new St.Widget({style_class: 'iceland-timer-track', x_expand: true});
-        this._fill = new St.Widget({style_class: 'iceland-timer-fill'});
+        const track = this._track = new St.Widget({style_class: 'justt-timer-track', x_expand: true});
+        this._fill = new St.Widget({style_class: 'justt-timer-fill'});
         track.add_child(this._fill);
         this.actor.add_child(track);
-        this._presets = new St.BoxLayout({style_class: 'iceland-pills', x_align: CENTER});
-        this._running = new St.BoxLayout({style_class: 'iceland-pills', x_align: CENTER});
+        this._presets = new St.BoxLayout({style_class: 'justt-pills', x_align: CENTER});
+        this._running = new St.BoxLayout({style_class: 'justt-pills', x_align: CENTER});
         const pill = (box, label, cls, cb) => {
-            const b = springy(new St.Button({label, style_class: `iceland-pill ${cls}`, can_focus: true}));
+            const b = springy(new St.Button({label, style_class: `justt-pill ${cls}`, can_focus: true}));
             b.connect('clicked', cb);
             box.add_child(b);
             return b;
         };
         for (const m of [1, 5, 10, 15, 25, 60])
             pill(this._presets, `${m}m`, '', () => island.timer.countdown(m));
-        pill(this._presets, 'Stopwatch', 'iceland-pill-orange', () => island.timer.stopwatch());
+        pill(this._presets, 'Stopwatch', 'justt-pill-orange', () => island.timer.stopwatch());
         this._cancel = pill(this._running, 'Cancel', '', () => island.timer.cancel());
         this._plus = pill(this._running, '+1 min', '', () => island.timer.addMinute());
-        this._toggle = pill(this._running, 'Pause', 'iceland-pill-orange', () => island.timer.toggle());
+        this._toggle = pill(this._running, 'Pause', 'justt-pill-orange', () => island.timer.toggle());
         this.actor.add_child(this._presets);
         this.actor.add_child(this._running);
         island.timer.connect('changed', () => {
@@ -262,7 +262,7 @@ class Gauge {
     constructor(icon, label, rgb) {
         this._rgb = rgb;
         this._value = 0;
-        this.actor = vbox({style_class: 'iceland-gauge', x_expand: true, x_align: CENTER});
+        this.actor = vbox({style_class: 'justt-gauge', x_expand: true, x_align: CENTER});
         const holder = new St.Widget({layout_manager: new Clutter.BinLayout(), x_align: CENTER});
         this._area = new St.DrawingArea({width: 46, height: 46});
         this._area.connect('repaint', a => {
@@ -281,7 +281,7 @@ class Gauge {
         this._icon = new St.Icon({icon_name: icon, icon_size: 16, x_align: CENTER, y_align: CENTER});
         holder.add_child(this._area);
         holder.add_child(this._icon);
-        this._label = new St.Label({style_class: 'iceland-gauge-label', x_align: CENTER, text: label});
+        this._label = new St.Label({style_class: 'justt-gauge-label', x_align: CENTER, text: label});
         this._name = label;
         this.actor.add_child(holder);
         this.actor.add_child(this._label);
@@ -311,19 +311,19 @@ export class ControlsPage extends Page {
         this._notifications = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
         this._color = new Gio.Settings({schema_id: 'org.gnome.settings-daemon.plugins.color'});
         this._awake = 0;
-        const row = new St.BoxLayout({style_class: 'iceland-switches', x_expand: true});
+        const row = new St.BoxLayout({style_class: 'justt-switches', x_expand: true});
         row.layout_manager.homogeneous = true;
         this._switches = [];
         const add = (icon, label, color, get, set) => {
-            const box = vbox({style_class: 'iceland-switch', x_expand: true, x_align: CENTER});
-            const b = springy(new St.Button({style_class: 'iceland-switch-button', toggle_mode: false, can_focus: true,
+            const box = vbox({style_class: 'justt-switch', x_expand: true, x_align: CENTER});
+            const b = springy(new St.Button({style_class: 'justt-switch-button', toggle_mode: false, can_focus: true,
                 x_align: CENTER, accessible_name: label, child: new St.Icon({icon_name: icon, icon_size: 18})}));
             b.connect('clicked', () => {
                 set(!get());
                 this._syncSwitches();
             });
             box.add_child(b);
-            box.add_child(new St.Label({text: label, style_class: 'iceland-gauge-label', x_align: CENTER}));
+            box.add_child(new St.Label({text: label, style_class: 'justt-gauge-label', x_align: CENTER}));
             row.add_child(box);
             this._switches.push({b, get, color});
         };
@@ -335,7 +335,7 @@ export class ControlsPage extends Page {
             on => this._color.set_boolean('night-light-enabled', on));
         add('view-reveal-symbolic', 'Stay Awake', '#30d158', () => this._awake !== 0, on => this._keepAwake(on));
         this.actor.add_child(row);
-        const gauges = new St.BoxLayout({style_class: 'iceland-gauges', x_expand: true});
+        const gauges = new St.BoxLayout({style_class: 'justt-gauges', x_expand: true});
         gauges.layout_manager.homogeneous = true;
         this._cpu = new Gauge('computer-symbolic', 'CPU', [0.04, 0.52, 1]);
         this._mem = new Gauge('view-grid-symbolic', 'Memory', [0.75, 0.35, 0.95]);
@@ -386,7 +386,7 @@ export class ControlsPage extends Page {
                 try {
                     done?.(c.call_finish(res));
                 } catch (e) {
-                    console.debug(`Dynamic iceLand: ${e.message}`);
+                    console.debug(`Justt Island: ${e.message}`);
                     if (method === 'Inhibit')
                         this._awake = 0;
                 }
@@ -395,7 +395,7 @@ export class ControlsPage extends Page {
         if (on && !this._awake) {
             this._awake = -1;
             const token = this._token = {};
-            call('Inhibit', new GLib.Variant('(susu)', ['dynamic-iceland', 0, 'Stay Awake', 8]), reply => {
+            call('Inhibit', new GLib.Variant('(susu)', ['justt-island', 0, 'Stay Awake', 8]), reply => {
                 const [cookie] = reply.deepUnpack();
                 // switched off again before the answer came
                 if (this._token === token)
@@ -419,54 +419,54 @@ export class FitnessPage extends Page {
         this._svc = null;
         this._recentKey = '';
 
-        const head = new St.BoxLayout({style_class: 'iceland-fitness-head'});
+        const head = new St.BoxLayout({style_class: 'justt-fitness-head'});
         const titles = vbox({x_expand: true});
-        this._title = new St.Label({text: 'Training', style_class: 'iceland-fitness-title'});
-        this._sub = new St.Label({style_class: 'iceland-fitness-sub'});
+        this._title = new St.Label({text: 'Training', style_class: 'justt-fitness-title'});
+        this._sub = new St.Label({style_class: 'justt-fitness-sub'});
         titles.add_child(this._title);
         titles.add_child(this._sub);
         head.add_child(titles);
-        const refresh = new St.Button({style_class: 'iceland-fitness-icon', can_focus: true, accessible_name: 'Refresh',
+        const refresh = new St.Button({style_class: 'justt-fitness-icon', can_focus: true, accessible_name: 'Refresh',
             child: new St.Icon({icon_name: 'view-refresh-symbolic', icon_size: 14})});
         refresh.connect('clicked', () => this.island.hevy?.refresh());
         head.add_child(refresh);
         this.actor.add_child(head);
 
-        this._plan = new St.BoxLayout({style_class: 'iceland-fitness-card'});
+        this._plan = new St.BoxLayout({style_class: 'justt-fitness-card'});
         this._plan.add_child(new St.Icon({icon_name: 'emblem-favorite-symbolic', icon_size: 18, y_align: CENTER}));
         const planText = vbox({x_expand: true});
-        this._planTitle = new St.Label({style_class: 'iceland-fitness-plan'});
-        this._planSub = new St.Label({style_class: 'iceland-fitness-sub'});
+        this._planTitle = new St.Label({style_class: 'justt-fitness-plan'});
+        this._planSub = new St.Label({style_class: 'justt-fitness-sub'});
         planText.add_child(this._planTitle);
         planText.add_child(this._planSub);
         this._plan.add_child(planText);
         this.actor.add_child(this._plan);
 
-        this._stats = new St.BoxLayout({style_class: 'iceland-fitness-stats'});
+        this._stats = new St.BoxLayout({style_class: 'justt-fitness-stats'});
         this._statValues = {};
         for (const [key, label] of [['sessions', 'Sessions'], ['sets', 'Sets'], ['volume', 'Volume']]) {
-            const box = vbox({x_expand: true, style_class: 'iceland-fitness-stat'});
-            const value = new St.Label({style_class: 'iceland-fitness-value', x_align: CENTER});
+            const box = vbox({x_expand: true, style_class: 'justt-fitness-stat'});
+            const value = new St.Label({style_class: 'justt-fitness-value', x_align: CENTER});
             box.add_child(value);
-            box.add_child(new St.Label({text: label, style_class: 'iceland-fitness-label', x_align: CENTER}));
+            box.add_child(new St.Label({text: label, style_class: 'justt-fitness-label', x_align: CENTER}));
             this._stats.add_child(box);
             this._statValues[key] = value;
         }
         this.actor.add_child(this._stats);
 
-        this._bodyText = new St.Label({style_class: 'iceland-fitness-body', x_expand: true, y_align: CENTER});
-        this._bodyRow = new St.BoxLayout({style_class: 'iceland-fitness-card'});
+        this._bodyText = new St.Label({style_class: 'justt-fitness-body', x_expand: true, y_align: CENTER});
+        this._bodyRow = new St.BoxLayout({style_class: 'justt-fitness-card'});
         this._bodyRow.add_child(new St.Icon({icon_name: 'utilities-system-monitor-symbolic', icon_size: 16, y_align: CENTER}));
         this._bodyRow.add_child(this._bodyText);
         this.actor.add_child(this._bodyRow);
 
-        this._recent = vbox({style_class: 'iceland-fitness-recent'});
+        this._recent = vbox({style_class: 'justt-fitness-recent'});
         this.actor.add_child(this._recent);
 
-        this._note = new St.Label({style_class: 'iceland-fitness-empty', x_align: CENTER, x_expand: true});
+        this._note = new St.Label({style_class: 'justt-fitness-empty', x_align: CENTER, x_expand: true});
         this.actor.add_child(this._note);
 
-        this._actions = new St.BoxLayout({style_class: 'iceland-fitness-actions'});
+        this._actions = new St.BoxLayout({style_class: 'justt-fitness-actions'});
         this._actions.add_child(this._action('Refresh', () => this.island.hevy?.refresh()));
         this._actions.add_child(this._action('Open Hevy', () => Gio.AppInfo.launch_default_for_uri('https://hevy.com', null)));
         this._actions.add_child(this._action('Preferences', () => this.island.openPrefs()));
@@ -480,7 +480,7 @@ export class FitnessPage extends Page {
     }
 
     _action(text, onClick) {
-        const button = new St.Button({style_class: 'iceland-fitness-action', can_focus: true,
+        const button = new St.Button({style_class: 'justt-fitness-action', can_focus: true,
             child: new St.Label({text})});
         button.connect('clicked', onClick);
         return button;
@@ -589,14 +589,14 @@ export class FitnessPage extends Page {
         this._recent.destroy_all_children();
         for (const workout of recent) {
             const stats = svc.workoutStats(workout);
-            const row = new St.BoxLayout({style_class: 'iceland-fitness-row'});
-            const title = new St.Label({text: workout.title || 'Workout', style_class: 'iceland-fitness-row-title',
+            const row = new St.BoxLayout({style_class: 'justt-fitness-row'});
+            const title = new St.Label({text: workout.title || 'Workout', style_class: 'justt-fitness-row-title',
                 x_expand: true, y_align: CENTER});
             title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             const date = Date.parse(workout.start_time);
             const when = date ? GLib.DateTime.new_from_unix_local(Math.floor(date / 1000)).format('%e %b').trim() : '';
             row.add_child(title);
-            row.add_child(new St.Label({text: `${when} · ${stats.sets} sets`, style_class: 'iceland-fitness-row-meta',
+            row.add_child(new St.Label({text: `${when} · ${stats.sets} sets`, style_class: 'justt-fitness-row-meta',
                 y_align: CENTER}));
             this._recent.add_child(row);
         }

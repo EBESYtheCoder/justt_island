@@ -56,7 +56,7 @@ export class OsdService {
                         label: typeof label === 'string' ? label : '',
                     });
                 } catch (e) {
-                    console.warn(`Dynamic iceLand: OSD hand-off failed: ${e}`);
+                    console.warn(`Justt Island: OSD hand-off failed: ${e}`);
                     original.apply(manager, args);
                 }
             };

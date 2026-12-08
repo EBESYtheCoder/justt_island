@@ -1,126 +1,126 @@
-/* Dynamic iceLand */
-.iceland { background-color: #000; color: #fff; font-family: Inter; }
+/* Justt Island */
+.justt { background-color: #000; color: #fff; font-family: Inter; }
 
-.iceland-cover { background-color: rgba(255,255,255,0.1); }
-.iceland-cover-placeholder { color: rgba(255,255,255,0.5); }
+.justt-cover { background-color: rgba(255,255,255,0.1); }
+.justt-cover-placeholder { color: rgba(255,255,255,0.5); }
 
-.iceland-compact { spacing: 10px; }
-.iceland-compact-text { spacing: 0; }
-.iceland-compact-title { font-weight: 600; font-size: 9.5pt; }
-.iceland-compact-artist { font-size: 8pt; opacity: 0.65; }
-.iceland-compact-lyric { opacity: 0.95; }
+.justt-compact { spacing: 10px; }
+.justt-compact-text { spacing: 0; }
+.justt-compact-title { font-weight: 600; font-size: 9.5pt; }
+.justt-compact-artist { font-size: 8pt; opacity: 0.65; }
+.justt-compact-lyric { opacity: 0.95; }
 
 
-.iceland-expanded { spacing: 10px; }
-.iceland-expanded-top { spacing: 14px; }
-.iceland-info { spacing: 2px; }
-.iceland-source { spacing: 6px; opacity: 0.6; }
-.iceland-source-icon { icon-size: 14px; }
-.iceland-source-name { font-size: 8.5pt; font-weight: 600; }
-.iceland-title { font-weight: 700; font-size: 11.5pt; }
-.iceland-artist { font-size: 10pt; opacity: 0.65; }
+.justt-expanded { spacing: 10px; }
+.justt-expanded-top { spacing: 14px; }
+.justt-info { spacing: 2px; }
+.justt-source { spacing: 6px; opacity: 0.6; }
+.justt-source-icon { icon-size: 14px; }
+.justt-source-name { font-size: 8.5pt; font-weight: 600; }
+.justt-title { font-weight: 700; font-size: 11.5pt; }
+.justt-artist { font-size: 10pt; opacity: 0.65; }
 
-.iceland-lyrics { spacing: 3px; padding: 2px 2px 0 2px; }
-.iceland-lyric-now { font-size: 11pt; font-weight: 700; }
-.iceland-lyric-near { font-size: 9pt; opacity: 0.45; }
+.justt-lyrics { spacing: 3px; padding: 2px 2px 0 2px; }
+.justt-lyric-now { font-size: 11pt; font-weight: 700; }
+.justt-lyric-near { font-size: 9pt; opacity: 0.45; }
 
-.iceland-seek-row { spacing: 10px; }
-.iceland-seek { height: 5px; border-radius: 3px; background-color: rgba(255,255,255,0.2); }
-.iceland-seek-fill { border-radius: 3px; background-color: #fff; }
-.iceland-time { font-size: 8pt; opacity: 0.6; font-feature-settings: "tnum"; min-width: 36px; }
+.justt-seek-row { spacing: 10px; }
+.justt-seek { height: 5px; border-radius: 3px; background-color: rgba(255,255,255,0.2); }
+.justt-seek-fill { border-radius: 3px; background-color: #fff; }
+.justt-time { font-size: 8pt; opacity: 0.6; font-feature-settings: "tnum"; min-width: 36px; }
 
-.iceland-controls { spacing: 6px; }
-.iceland-button { padding: 7px; border-radius: 99px; }
-.iceland-button StIcon { icon-size: 22px; }
-.iceland-button:hover { background-color: rgba(255,255,255,0.12); }
-.iceland-button:active { background-color: rgba(255,255,255,0.22); }
-.iceland-play StIcon { icon-size: 28px; }
-.iceland-toggle StIcon { icon-size: 15px; }
+.justt-controls { spacing: 6px; }
+.justt-button { padding: 7px; border-radius: 99px; }
+.justt-button StIcon { icon-size: 22px; }
+.justt-button:hover { background-color: rgba(255,255,255,0.12); }
+.justt-button:active { background-color: rgba(255,255,255,0.22); }
+.justt-play StIcon { icon-size: 28px; }
+.justt-toggle StIcon { icon-size: 15px; }
 
-.iceland-hud { spacing: 12px; }
-.iceland-hud-icon { icon-size: 20px; }
-.iceland-hud-bar { width: 150px; height: 6px; border-radius: 3px; background-color: rgba(255,255,255,0.2); }
-.iceland-hud-fill { height: 6px; border-radius: 3px; background-color: #fff; }
-.iceland-hud-value { font-size: 9.5pt; font-weight: 600; font-feature-settings: "tnum"; min-width: 34px; text-align: right; }
-.iceland-hud-label { font-size: 10pt; font-weight: 600; }
+.justt-hud { spacing: 12px; }
+.justt-hud-icon { icon-size: 20px; }
+.justt-hud-bar { width: 150px; height: 6px; border-radius: 3px; background-color: rgba(255,255,255,0.2); }
+.justt-hud-fill { height: 6px; border-radius: 3px; background-color: #fff; }
+.justt-hud-value { font-size: 9.5pt; font-weight: 600; font-feature-settings: "tnum"; min-width: 34px; text-align: right; }
+.justt-hud-label { font-size: 10pt; font-weight: 600; }
 
-.iceland-notice { spacing: 12px; }
-.iceland-notice-text { spacing: 1px; }
-.iceland-notice-title { font-size: 10pt; font-weight: 700; }
-.iceland-notice-subtitle { font-size: 9pt; opacity: 0.65; }
-.iceland-notice-bar { width: 46px; height: 6px; border-radius: 3px; background-color: rgba(255,255,255,0.2); }
-.iceland-notice-fill { border-radius: 3px; }
+.justt-notice { spacing: 12px; }
+.justt-notice-text { spacing: 1px; }
+.justt-notice-title { font-size: 10pt; font-weight: 700; }
+.justt-notice-subtitle { font-size: 9pt; opacity: 0.65; }
+.justt-notice-bar { width: 46px; height: 6px; border-radius: 3px; background-color: rgba(255,255,255,0.2); }
+.justt-notice-fill { border-radius: 3px; }
 
-.iceland-notification { spacing: 12px; }
-.iceland-notification-text { spacing: 3px; }
-.iceland-notification-message { font-size: 10.5pt; font-weight: 600; }
-.iceland-notification-from { font-size: 8.5pt; opacity: 0.6; }
+.justt-notification { spacing: 12px; }
+.justt-notification-text { spacing: 3px; }
+.justt-notification-message { font-size: 10.5pt; font-weight: 600; }
+.justt-notification-from { font-size: 8.5pt; opacity: 0.6; }
 
-.iceland-live { spacing: 6px; }
-.iceland-chip { padding: 3px 6px; border-radius: 99px; }
-.iceland-chip:hover { background-color: rgba(255,255,255,0.12); }
-.iceland-chip-box { spacing: 6px; }
-.iceland-chip-icon { icon-size: 16px; }
-.iceland-chip-label { font-size: 10pt; font-weight: 600; font-feature-settings: "tnum"; }
-.iceland-live-compact .iceland-chip { padding: 2px; }
+.justt-live { spacing: 6px; }
+.justt-chip { padding: 3px 6px; border-radius: 99px; }
+.justt-chip:hover { background-color: rgba(255,255,255,0.12); }
+.justt-chip-box { spacing: 6px; }
+.justt-chip-icon { icon-size: 16px; }
+.justt-chip-label { font-size: 10pt; font-weight: 600; font-feature-settings: "tnum"; }
+.justt-live-compact .justt-chip { padding: 2px; }
 
-.iceland-idle-clock { font-size: 13.5pt; font-weight: 600; letter-spacing: -0.2px; font-feature-settings: "tnum"; }
+.justt-idle-clock { font-size: 13.5pt; font-weight: 600; letter-spacing: -0.2px; font-feature-settings: "tnum"; }
 
-.iceland-page { spacing: 12px; }
-.iceland-tabs { spacing: 4px; }
-.iceland-tab { padding: 5px 11px; border-radius: 99px; color: rgba(255,255,255,0.5); }
-.iceland-tab:hover { background-color: rgba(255,255,255,0.1); }
-.iceland-tab-on { background-color: rgba(255,255,255,0.14); color: #fff; }
-.iceland-tab-battery { font-size: 9pt; font-weight: 600; font-feature-settings: "tnum"; }
+.justt-page { spacing: 12px; }
+.justt-tabs { spacing: 4px; }
+.justt-tab { padding: 5px 11px; border-radius: 99px; color: rgba(255,255,255,0.5); }
+.justt-tab:hover { background-color: rgba(255,255,255,0.1); }
+.justt-tab-on { background-color: rgba(255,255,255,0.14); color: #fff; }
+.justt-tab-battery { font-size: 9pt; font-weight: 600; font-feature-settings: "tnum"; }
 
-.iceland-home-weekday { font-size: 10pt; font-weight: 700; color: #ff453a; }
-.iceland-home-date { font-size: 16pt; font-weight: 700; }
-.iceland-home-clock { font-size: 26pt; font-weight: 300; font-feature-settings: "tnum"; }
-.iceland-day { spacing: 2px; }
-.iceland-day-name { font-size: 8pt; font-weight: 600; opacity: 0.5; }
-.iceland-day-number { font-size: 10pt; font-weight: 600; min-width: 26px; padding: 3px 0; border-radius: 99px; text-align: center; }
-.iceland-today { background-color: #ff453a; }
-.iceland-day-dot { width: 4px; height: 4px; border-radius: 2px; background-color: rgba(255,255,255,0.6); }
-.iceland-events { spacing: 5px; }
-.iceland-event { spacing: 8px; }
-.iceland-event-bar { width: 3px; height: 16px; border-radius: 2px; background-color: #0a84ff; }
-.iceland-event-title { font-size: 10pt; font-weight: 600; }
-.iceland-event-time, .iceland-event-none { font-size: 9pt; opacity: 0.6; }
+.justt-home-weekday { font-size: 10pt; font-weight: 700; color: #ff453a; }
+.justt-home-date { font-size: 16pt; font-weight: 700; }
+.justt-home-clock { font-size: 26pt; font-weight: 300; font-feature-settings: "tnum"; }
+.justt-day { spacing: 2px; }
+.justt-day-name { font-size: 8pt; font-weight: 600; opacity: 0.5; }
+.justt-day-number { font-size: 10pt; font-weight: 600; min-width: 26px; padding: 3px 0; border-radius: 99px; text-align: center; }
+.justt-today { background-color: #ff453a; }
+.justt-day-dot { width: 4px; height: 4px; border-radius: 2px; background-color: rgba(255,255,255,0.6); }
+.justt-events { spacing: 5px; }
+.justt-event { spacing: 8px; }
+.justt-event-bar { width: 3px; height: 16px; border-radius: 2px; background-color: #0a84ff; }
+.justt-event-title { font-size: 10pt; font-weight: 600; }
+.justt-event-time, .justt-event-none { font-size: 9pt; opacity: 0.6; }
 
-.iceland-timer-time { font-size: 30pt; font-weight: 300; font-feature-settings: "tnum"; }
-.iceland-timer-track { height: 5px; border-radius: 3px; background-color: rgba(255,159,10,0.25); }
-.iceland-timer-fill { height: 5px; border-radius: 3px; background-color: #ff9f0a; }
-.iceland-pills { spacing: 6px; }
-.iceland-pill { padding: 6px 10px; border-radius: 99px; font-size: 9.5pt; font-weight: 600; background-color: rgba(255,255,255,0.14); color: #fff; }
-.iceland-pill:hover { background-color: rgba(255,255,255,0.22); }
-.iceland-pill-orange { background-color: rgba(255,159,10,0.25); color: #ff9f0a; }
-.iceland-pill-orange:hover { background-color: rgba(255,159,10,0.38); }
+.justt-timer-time { font-size: 30pt; font-weight: 300; font-feature-settings: "tnum"; }
+.justt-timer-track { height: 5px; border-radius: 3px; background-color: rgba(255,159,10,0.25); }
+.justt-timer-fill { height: 5px; border-radius: 3px; background-color: #ff9f0a; }
+.justt-pills { spacing: 6px; }
+.justt-pill { padding: 6px 10px; border-radius: 99px; font-size: 9.5pt; font-weight: 600; background-color: rgba(255,255,255,0.14); color: #fff; }
+.justt-pill:hover { background-color: rgba(255,255,255,0.22); }
+.justt-pill-orange { background-color: rgba(255,159,10,0.25); color: #ff9f0a; }
+.justt-pill-orange:hover { background-color: rgba(255,159,10,0.38); }
 
-.iceland-switch, .iceland-gauge { spacing: 5px; }
-.iceland-switch-button { padding: 13px; border-radius: 99px; background-color: rgba(255,255,255,0.14); color: #fff; }
-.iceland-gauge-label { font-size: 8.5pt; font-weight: 600; opacity: 0.75; font-feature-settings: "tnum"; }
+.justt-switch, .justt-gauge { spacing: 5px; }
+.justt-switch-button { padding: 13px; border-radius: 99px; background-color: rgba(255,255,255,0.14); color: #fff; }
+.justt-gauge-label { font-size: 8.5pt; font-weight: 600; opacity: 0.75; font-feature-settings: "tnum"; }
 
-.iceland-notice-level { spacing: 8px; }
-.iceland-notice-percent { font-size: 10pt; font-weight: 700; font-feature-settings: "tnum"; }
+.justt-notice-level { spacing: 8px; }
+.justt-notice-percent { font-size: 10pt; font-weight: 700; font-feature-settings: "tnum"; }
 
 /* Hevy fitness page */
-.iceland-fitness-head { spacing: 8px; }
-.iceland-fitness-title { font-size: 15pt; font-weight: 700; }
-.iceland-fitness-sub { font-size: 8.5pt; opacity: 0.55; }
-.iceland-fitness-icon { padding: 4px; border-radius: 99px; }
-.iceland-fitness-icon:hover { background-color: rgba(255,255,255,0.12); }
-.iceland-fitness-card { background-color: rgba(255,255,255,0.08); border-radius: 14px; padding: 8px 12px; spacing: 8px; }
-.iceland-fitness-plan { font-size: 11pt; font-weight: 700; }
-.iceland-fitness-stats { spacing: 6px; }
-.iceland-fitness-stat { background-color: rgba(255,255,255,0.08); border-radius: 12px; padding: 7px 6px; spacing: 1px; }
-.iceland-fitness-value { font-size: 14pt; font-weight: 700; font-feature-settings: "tnum"; }
-.iceland-fitness-label { font-size: 8pt; font-weight: 700; opacity: 0.5; }
-.iceland-fitness-body { font-size: 9.5pt; font-weight: 600; }
-.iceland-fitness-recent { spacing: 4px; }
-.iceland-fitness-row { spacing: 8px; }
-.iceland-fitness-row-title { font-size: 9.5pt; font-weight: 600; }
-.iceland-fitness-row-meta { font-size: 8.5pt; opacity: 0.55; }
-.iceland-fitness-empty { font-size: 9.5pt; opacity: 0.6; }
-.iceland-fitness-actions { spacing: 6px; }
-.iceland-fitness-action { background-color: rgba(255,255,255,0.12); border-radius: 99px; padding: 5px 11px; font-size: 8.5pt; font-weight: 600; }
-.iceland-fitness-action:hover { background-color: rgba(255,255,255,0.2); }
+.justt-fitness-head { spacing: 8px; }
+.justt-fitness-title { font-size: 15pt; font-weight: 700; }
+.justt-fitness-sub { font-size: 8.5pt; opacity: 0.55; }
+.justt-fitness-icon { padding: 4px; border-radius: 99px; }
+.justt-fitness-icon:hover { background-color: rgba(255,255,255,0.12); }
+.justt-fitness-card { background-color: rgba(255,255,255,0.08); border-radius: 14px; padding: 8px 12px; spacing: 8px; }
+.justt-fitness-plan { font-size: 11pt; font-weight: 700; }
+.justt-fitness-stats { spacing: 6px; }
+.justt-fitness-stat { background-color: rgba(255,255,255,0.08); border-radius: 12px; padding: 7px 6px; spacing: 1px; }
+.justt-fitness-value { font-size: 14pt; font-weight: 700; font-feature-settings: "tnum"; }
+.justt-fitness-label { font-size: 8pt; font-weight: 700; opacity: 0.5; }
+.justt-fitness-body { font-size: 9.5pt; font-weight: 600; }
+.justt-fitness-recent { spacing: 4px; }
+.justt-fitness-row { spacing: 8px; }
+.justt-fitness-row-title { font-size: 9.5pt; font-weight: 600; }
+.justt-fitness-row-meta { font-size: 8.5pt; opacity: 0.55; }
+.justt-fitness-empty { font-size: 9.5pt; opacity: 0.6; }
+.justt-fitness-actions { spacing: 6px; }
+.justt-fitness-action { background-color: rgba(255,255,255,0.12); border-radius: 99px; padding: 5px 11px; font-size: 8.5pt; font-weight: 600; }
+.justt-fitness-action:hover { background-color: rgba(255,255,255,0.2); }

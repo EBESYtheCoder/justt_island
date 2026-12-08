@@ -4,7 +4,7 @@ import Soup from 'gi://Soup?version=3.0';
 import {EventEmitter} from 'resource:///org/gnome/shell/misc/signals.js';
 
 const BASE = 'https://api.hevyapp.com';
-const CACHE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'dynamic-iceland']);
+const CACHE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'justt-island']);
 const CACHE_FILE = GLib.build_filenamev([CACHE_DIR, 'hevy.json']);
 const ROUTINES_TTL = 6 * 3600;
 const BODY_TTL = 6 * 3600;
@@ -190,7 +190,7 @@ export class HevyService extends EventEmitter {
         }).catch(error => {
             this._status = error.status === 401 || error.status === 403 ? 'auth' : 'error';
             this._error = error.status ? `HTTP ${error.status}` : error.message ?? 'Network error';
-            console.warn(`Dynamic iceLand: Hevy refresh failed: ${this._error}`);
+            console.warn(`Justt Island: Hevy refresh failed: ${this._error}`);
         }).finally(() => {
             this._busy = false;
             this.emit('changed');

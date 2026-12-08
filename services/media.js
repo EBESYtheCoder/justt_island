@@ -25,7 +25,7 @@ export class Player extends EventEmitter {
                     done(Gio.DBusProxy.new_for_bus_finish(res));
                 } catch (e) {
                     if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        console.debug(`Dynamic iceLand: ${busName}: ${e.message}`);
+                        console.debug(`Justt Island: ${busName}: ${e.message}`);
                 }
             });
         make(ROOT_IFACE, proxy => {
