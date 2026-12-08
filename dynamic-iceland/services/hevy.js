@@ -186,9 +186,11 @@ export class HevyService extends EventEmitter {
             this._error = '';
             this._updated = Math.floor(Date.now() / 1000);
             this._save();
+            console.log(`Hevy: refreshed (${this._workouts.length} workouts)`);
         }).catch(error => {
             this._status = error.status === 401 || error.status === 403 ? 'auth' : 'error';
             this._error = error.status ? `HTTP ${error.status}` : error.message ?? 'Network error';
+            console.warn(`Dynamic iceLand: Hevy refresh failed: ${this._error}`);
         }).finally(() => {
             this._busy = false;
             this.emit('changed');
