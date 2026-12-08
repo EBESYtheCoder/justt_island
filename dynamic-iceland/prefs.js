@@ -3,7 +3,30 @@ import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
+import Soup from 'gi://Soup?version=3.0';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+const HEVY_BASE = 'https://api.hevyapp.com';
+
+function hevyRequest(path, key, callback) {
+    const session = new Soup.Session({timeout: 15});
+    const message = Soup.Message.new('GET', `${HEVY_BASE}${path}`);
+    message.request_headers.append('api-key', key);
+    session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, null, (sess, result) => {
+        let status = 0;
+        let text = '';
+        try {
+            status = message.get_status();
+            text = new TextDecoder().decode(sess.send_and_read_finish(result).get_data());
+        } catch (error) {
+            text = error.message;
+        }
+        callback(status, text);
+    });
+}
+
+const HEVY_DAYS = [['1', 'Monday'], ['2', 'Tuesday'], ['3', 'Wednesday'], ['4', 'Thursday'],
+    ['5', 'Friday'], ['6', 'Saturday'], ['7', 'Sunday']];
 
 const ACTIONS = [['play-pause', 'Play / pause'], ['next', 'Next track'], ['previous', 'Previous track'],
     ['open-player', 'Open the player app'], ['expand', 'Expand / collapse'], ['settings', 'Open these settings'], ['none', 'Nothing']];
@@ -25,6 +48,7 @@ const CHOICES = {
     'art-shape': [['rounded', 'Rounded'], ['circle', 'Circle'], ['square', 'Square']],
     'art-border': [['none', 'None'], ['subtle', 'Subtle'], ['accent', 'Accent colour']],
     'idle-content': [['empty', 'Nothing'], ['clock', 'Clock'], ['date', 'Date and time']],
+    'hevy-units': [['kg', 'Kilograms'], ['lb', 'Pounds']],
 };
 
 const PRESETS = {
@@ -48,15 +72,11 @@ export default class DynamicIceLandPrefs extends ExtensionPreferences {
 
         // Look
         let page = b.page(window, 'Look', 'applications-graphics-symbolic');
-        let g = b.group(page, 'Colours');
-        g.add(b.color('background-color', 'Background'));
-        g.add(b.spin('background-opacity', 'Background opacity', '%', 0, 100, 5));
-        g.add(b.toggle('background-from-art', 'Tint background from cover', 'A deep shade of the album colour'));
+        let g = b.group(page, 'Colours', 'Like the macOS island: black and opaque. Only the accent follows the cover');
         g.add(b.color('text-color', 'Text and icons'));
         g.add(b.color('accent-color', 'Accent', 'Visualizer, seek bar, shuffle and repeat'));
         g.add(b.toggle('accent-from-art', 'Accent from cover', 'Picks the most vivid colour of the album art'));
         g.add(b.toggle('hud-use-accent', 'Accent-coloured volume bar'));
-        g.add(b.toggle('outline', 'Outline', 'Thin light border, nice on dark wallpapers'));
         g = b.group(page, 'Shape and size');
         g.add(b.spin('compact-art-size', 'Resting height', 'Cover size in px, the island is a little taller', 16, 48, 1));
         g.add(b.spin('compact-text-width', 'Resting title width', 'px', 40, 600, 10));
@@ -162,6 +182,110 @@ export default class DynamicIceLandPrefs extends ExtensionPreferences {
         g.add(b.choice('scroll-action', 'Scroll'));
         g.add(b.spin('volume-step', 'Volume step', '% per scroll', 1, 25, 1));
 
+        // Hevy
+        page = b.page(window, 'Hevy', 'emblem-favorite-symbolic');
+        g = b.group(page, 'Account', 'Read-only: the island only reads workouts, routines and measurements.');
+        g.add(b.toggle('hevy-enabled', 'Show Hevy data', 'Adds a Fitness tab and training cues'));
+        g.add(b.password('hevy-api-key', 'API key'));
+        const connection = new Adw.ActionRow({title: 'Connection', subtitle: 'Not tested yet'});
+        const test = new Gtk.Button({label: 'Test', valign: Gtk.Align.CENTER});
+        test.connect('clicked', () => {
+            const key = s.get_string('hevy-api-key').trim();
+            if (!key) {
+                connection.subtitle = 'Add your API key first';
+                return;
+            }
+            connection.subtitle = 'Testing…';
+            hevyRequest('/v1/user/info', key, (status, text) => {
+                if (status === 200) {
+                    try {
+                        const info = JSON.parse(text);
+                        connection.subtitle = info.username ? `Connected as ${info.username}` : 'Connected';
+                    } catch {
+                        connection.subtitle = 'Connected';
+                    }
+                } else if (status === 401 || status === 403) {
+                    connection.subtitle = 'Rejected — check the key (Hevy Pro required)';
+                } else if (status === 0) {
+                    connection.subtitle = `Network error: ${text}`;
+                } else {
+                    connection.subtitle = `HTTP ${status}`;
+                }
+            });
+        });
+        connection.add_suffix(test);
+        g.add(connection);
+
+        g = b.group(page, 'Fitness tab');
+        g.add(b.spin('hevy-refresh-minutes', 'Refresh every', 'minutes', 2, 60, 1));
+        g.add(b.choice('hevy-units', 'Units'));
+
+        g = b.group(page, 'Weekly plan', 'Which routine the island calls today. Routines come from Hevy.');
+        let plan = {};
+        try {
+            plan = JSON.parse(s.get_string('hevy-plan')) ?? {};
+        } catch {
+            plan = {};
+        }
+        let routines = [];
+        let filling = false;
+        const planRows = HEVY_DAYS.map(([day, name]) => {
+            const row = new Adw.ComboRow({title: name});
+            row.connect('notify::selected', () => {
+                if (filling)
+                    return;
+                if (row.selected <= 0)
+                    delete plan[day];
+                else if (routines[row.selected - 1])
+                    plan[day] = routines[row.selected - 1].id;
+                s.set_string('hevy-plan', JSON.stringify(plan));
+            });
+            g.add(row);
+            return {row, day};
+        });
+        const routinesRow = new Adw.ActionRow({title: 'Routines', subtitle: 'Add your API key to load them'});
+        const reload = new Gtk.Button({label: 'Reload', valign: Gtk.Align.CENTER});
+        routinesRow.add_suffix(reload);
+        g.add(routinesRow);
+
+        const fillPlan = () => {
+            filling = true;
+            for (const {row, day} of planRows) {
+                row.model = Gtk.StringList.new(['Rest', ...routines.map(r => r.title)]);
+                const index = routines.findIndex(r => r.id === plan[day]);
+                row.selected = index >= 0 ? index + 1 : 0;
+            }
+            filling = false;
+        };
+
+        const loadRoutines = () => {
+            const key = s.get_string('hevy-api-key').trim();
+            if (!key) {
+                routinesRow.subtitle = 'Add your API key above';
+                return;
+            }
+            routinesRow.subtitle = 'Loading…';
+            hevyRequest('/v1/routines?page=1&pageSize=10', key, (status, text) => {
+                if (status !== 200) {
+                    routinesRow.subtitle = status === 401 || status === 403
+                        ? 'Key rejected (Hevy Pro required)'
+                        : status === 0 ? `Network error: ${text}` : `HTTP ${status}`;
+                    return;
+                }
+                try {
+                    routines = JSON.parse(text).routines ?? [];
+                } catch {
+                    routines = [];
+                }
+                routinesRow.subtitle = routines.length ? `${routines.length} routines` : 'No routines found';
+                fillPlan();
+            });
+        };
+        reload.connect('clicked', loadRoutines);
+        s.connect('changed::hevy-api-key', loadRoutines);
+        fillPlan();
+        loadRoutines();
+
         // Features
         page = b.page(window, 'Features', 'preferences-system-notifications-symbolic');
         g = b.group(page, 'System');
@@ -250,6 +374,13 @@ class Builder {
 
     text(key, title) {
         const row = new Adw.EntryRow({title, show_apply_button: true, text: this.s.get_string(key)});
+        row.connect('apply', () => this.s.set_string(key, row.text.trim()));
+        return row;
+    }
+
+    password(key, title) {
+        const row = new Adw.PasswordEntryRow({title, show_apply_button: true});
+        row.text = this.s.get_string(key);
         row.connect('apply', () => this.s.set_string(key, row.text.trim()));
         return row;
     }

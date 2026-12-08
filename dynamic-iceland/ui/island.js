@@ -12,7 +12,7 @@ import {Lyrics} from '../services/lyrics.js';
 import {AudioFeed} from './visualizer.js';
 import {Agenda} from '../services/agenda.js';
 import {Timer} from '../services/timer.js';
-import {ControlsPage, HomePage, TimerPage} from './pages.js';
+import {ControlsPage, FitnessPage, HomePage, TimerPage} from './pages.js';
 import {CompactMusicView, ExpandedMusicView, HudView, IdleView, LiveView, NoticeView, NotificationView} from './views.js';
 
 const BUBBLE_GAP = 6;
@@ -98,9 +98,11 @@ export class Island {
             idle: new IdleView(this),
             home: new HomePage(this),
             timer: new TimerPage(this),
+            fitness: new FitnessPage(this),
             controls: new ControlsPage(this),
         };
-        this._pages = {music: this._views.expanded, home: this._views.home, timer: this._views.timer, controls: this._views.controls};
+        this._pages = {music: this._views.expanded, home: this._views.home, timer: this._views.timer,
+            fitness: this._views.fitness, controls: this._views.controls};
         for (const view of Object.values(this._views)) {
             view.actor.visible = false;
             view.actor.opacity = 0;
@@ -284,6 +286,10 @@ export class Island {
     showPage(page) {
         this._page = page;
         this._update();
+    }
+
+    openPrefs() {
+        this._openPrefs?.();
     }
 
     openPage(page) {

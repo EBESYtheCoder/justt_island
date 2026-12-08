@@ -429,5 +429,42 @@
       <default>5</default>
       <summary>Minutes before an event to show it, 0 is off</summary>
     </key>
+    <key name="hevy-enabled" type="b">
+      <default>false</default>
+      <summary>Show Hevy workouts and body measurements</summary>
+    </key>
+    <key name="hevy-api-key" type="s">
+      <default>''</default>
+      <summary>Hevy Pro API key</summary>
+    </key>
+    <key name="hevy-refresh-minutes" type="i">
+      <range min="2" max="60"/>
+      <default>10</default>
+      <summary>How often to fetch from Hevy</summary>
+    </key>
+    <key name="hevy-plan" type="s">
+      <default>'{}'</default>
+      <summary>Weekly plan: ISO weekday number to routine id, as JSON</summary>
+    </key>
+    <key name="hevy-units" type="s">
+      <choices>
+        <choice value="kg"/>
+        <choice value="lb"/>
+      </choices>
+      <default>'kg'</default>
+      <summary>Weight units</summary>
+    </key>
+    <key name="hevy-show-compact" type="b">
+      <default>true</default>
+      <summary>Show today's workout in the resting island</summary>
+    </key>
+    <key name="hevy-show-idle" type="b">
+      <default>false</default>
+      <summary>Show today's workout in the idle island</summary>
+    </key>
+    <key name="hevy-cache-revision" type="i">
+      <default>0</default>
+      <summary>Bumped to clear the Hevy cache</summary>
+    </key>
   </schema>
 </schemalist>

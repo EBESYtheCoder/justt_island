@@ -52,6 +52,18 @@ off in the settings.
 
 Optional: install `cava` for the real audio visualizer.
 
+## Hevy integration
+
+Optional, needs Hevy Pro. In Hevy, go to Settings → Developer → API key, then paste it into
+the extension's Preferences → Hevy page, press the check button, and hit Test.
+
+- **Fitness tab**: today's planned routine, this week's sessions, sets and volume, body weight
+  (with a 30-day change), body fat and your two most recent workouts.
+- **Weekly plan**: assign a Hevy routine to each weekday; the island uses it to say what's on today.
+- **Read-only**: only `GET` requests. Data is cached in `~/.cache/dynamic-iceland/hevy.json` and
+  refreshed every 10 minutes by default (well under Hevy's 1,000 requests / 5 minutes limit).
+- **Units**: kilograms or pounds; the API always returns kilograms.
+
 ## Build the upload zip for extensions.gnome.org
 
 From the `dynamic-iceland` folder:

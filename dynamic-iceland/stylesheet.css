@@ -1,5 +1,5 @@
 /* Dynamic iceLand */
-.iceland { background-color: #000; color: #fff; }
+.iceland { background-color: #000; color: #fff; font-family: "Inter", "SF Pro Display", "Helvetica Neue", sans-serif; }
 
 .iceland-cover { background-color: rgba(255,255,255,0.1); }
 .iceland-cover-placeholder { color: rgba(255,255,255,0.5); }
@@ -64,7 +64,7 @@
 .iceland-chip-label { font-size: 10pt; font-weight: 600; font-feature-settings: "tnum"; }
 .iceland-live-compact .iceland-chip { padding: 2px; }
 
-.iceland-idle-clock { font-size: 10pt; font-weight: 600; font-feature-settings: "tnum"; }
+.iceland-idle-clock { font-size: 13.5pt; font-weight: 600; letter-spacing: -0.2px; font-feature-settings: "tnum"; }
 
 .iceland-page { spacing: 12px; }
 .iceland-tabs { spacing: 4px; }
@@ -102,3 +102,25 @@
 
 .iceland-notice-level { spacing: 8px; }
 .iceland-notice-percent { font-size: 10pt; font-weight: 700; font-feature-settings: "tnum"; }
+
+/* Hevy fitness page */
+.iceland-fitness-head { spacing: 8px; }
+.iceland-fitness-title { font-size: 15pt; font-weight: 700; }
+.iceland-fitness-sub { font-size: 8.5pt; opacity: 0.55; }
+.iceland-fitness-icon { padding: 4px; border-radius: 99px; }
+.iceland-fitness-icon:hover { background-color: rgba(255,255,255,0.12); }
+.iceland-fitness-card { background-color: rgba(255,255,255,0.08); border-radius: 14px; padding: 8px 12px; spacing: 8px; }
+.iceland-fitness-plan { font-size: 11pt; font-weight: 700; }
+.iceland-fitness-stats { spacing: 6px; }
+.iceland-fitness-stat { background-color: rgba(255,255,255,0.08); border-radius: 12px; padding: 7px 6px; spacing: 1px; }
+.iceland-fitness-value { font-size: 14pt; font-weight: 700; font-feature-settings: "tnum"; }
+.iceland-fitness-label { font-size: 8pt; font-weight: 700; opacity: 0.5; }
+.iceland-fitness-body { font-size: 9.5pt; font-weight: 600; }
+.iceland-fitness-recent { spacing: 4px; }
+.iceland-fitness-row { spacing: 8px; }
+.iceland-fitness-row-title { font-size: 9.5pt; font-weight: 600; }
+.iceland-fitness-row-meta { font-size: 8.5pt; opacity: 0.55; }
+.iceland-fitness-empty { font-size: 9.5pt; opacity: 0.6; }
+.iceland-fitness-actions { spacing: 6px; }
+.iceland-fitness-action { background-color: rgba(255,255,255,0.12); border-radius: 99px; padding: 5px 11px; font-size: 8.5pt; font-weight: 600; }
+.iceland-fitness-action:hover { background-color: rgba(255,255,255,0.2); }

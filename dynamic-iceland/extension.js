@@ -14,12 +14,13 @@ import {ProgressService} from './services/progress.js';
 import {RecordingService} from './services/recording.js';
 import {DrivesService} from './services/drives.js';
 import {FocusService} from './services/focus.js';
+import {HevyService} from './services/hevy.js';
 import {NetworkService} from './services/network.js';
 import {PrivacyService} from './services/privacy.js';
 
 const SERVICES = [MediaService, OsdService, PowerService, BluetoothService, RecordingService, ProgressService,
     FileOpsService, NotificationService, KeyboardService,
-    PrivacyService, FocusService, NetworkService, DrivesService];
+    PrivacyService, FocusService, NetworkService, DrivesService, HevyService];
 
 // Extensions are off on the lock screen, so being turned on again can mean the screen was just unlocked
 let wasLocked = false;

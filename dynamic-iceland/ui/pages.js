@@ -32,6 +32,7 @@ export const PAGES = [
     ['music', 'audio-x-generic-symbolic'],
     ['home', 'x-office-calendar-symbolic'],
     ['timer', 'alarm-symbolic'],
+    ['fitness', 'emblem-favorite-symbolic'],
     ['controls', 'emblem-system-symbolic'],
 ];
 
@@ -407,6 +408,197 @@ export class ControlsPage extends Page {
             if (this._awake > 0)
                 release(this._awake);
             this._awake = 0;
+        }
+    }
+}
+
+// Hevy: today's plan, this week's training load and body measurements
+export class FitnessPage extends Page {
+    constructor(island) {
+        super(island, 'fitness');
+        this._svc = null;
+        this._recentKey = '';
+
+        const head = new St.BoxLayout({style_class: 'iceland-fitness-head'});
+        const titles = vbox({x_expand: true});
+        this._title = new St.Label({text: 'Training', style_class: 'iceland-fitness-title'});
+        this._sub = new St.Label({style_class: 'iceland-fitness-sub'});
+        titles.add_child(this._title);
+        titles.add_child(this._sub);
+        head.add_child(titles);
+        const refresh = new St.Button({style_class: 'iceland-fitness-icon', can_focus: true, accessible_name: 'Refresh',
+            child: new St.Icon({icon_name: 'view-refresh-symbolic', icon_size: 14})});
+        refresh.connect('clicked', () => this.island.hevy?.refresh());
+        head.add_child(refresh);
+        this.actor.add_child(head);
+
+        this._plan = new St.BoxLayout({style_class: 'iceland-fitness-card'});
+        this._plan.add_child(new St.Icon({icon_name: 'emblem-favorite-symbolic', icon_size: 18, y_align: CENTER}));
+        const planText = vbox({x_expand: true});
+        this._planTitle = new St.Label({style_class: 'iceland-fitness-plan'});
+        this._planSub = new St.Label({style_class: 'iceland-fitness-sub'});
+        planText.add_child(this._planTitle);
+        planText.add_child(this._planSub);
+        this._plan.add_child(planText);
+        this.actor.add_child(this._plan);
+
+        this._stats = new St.BoxLayout({style_class: 'iceland-fitness-stats'});
+        this._statValues = {};
+        for (const [key, label] of [['sessions', 'Sessions'], ['sets', 'Sets'], ['volume', 'Volume']]) {
+            const box = vbox({x_expand: true, style_class: 'iceland-fitness-stat'});
+            const value = new St.Label({style_class: 'iceland-fitness-value', x_align: CENTER});
+            box.add_child(value);
+            box.add_child(new St.Label({text: label, style_class: 'iceland-fitness-label', x_align: CENTER}));
+            this._stats.add_child(box);
+            this._statValues[key] = value;
+        }
+        this.actor.add_child(this._stats);
+
+        this._bodyText = new St.Label({style_class: 'iceland-fitness-body', x_expand: true, y_align: CENTER});
+        this._bodyRow = new St.BoxLayout({style_class: 'iceland-fitness-card'});
+        this._bodyRow.add_child(new St.Icon({icon_name: 'utilities-system-monitor-symbolic', icon_size: 16, y_align: CENTER}));
+        this._bodyRow.add_child(this._bodyText);
+        this.actor.add_child(this._bodyRow);
+
+        this._recent = vbox({style_class: 'iceland-fitness-recent'});
+        this.actor.add_child(this._recent);
+
+        this._note = new St.Label({style_class: 'iceland-fitness-empty', x_align: CENTER, x_expand: true});
+        this.actor.add_child(this._note);
+
+        this._actions = new St.BoxLayout({style_class: 'iceland-fitness-actions'});
+        this._actions.add_child(this._action('Refresh', () => this.island.hevy?.refresh()));
+        this._actions.add_child(this._action('Open Hevy', () => Gio.AppInfo.launch_default_for_uri('https://hevy.com', null)));
+        this._actions.add_child(this._action('Preferences', () => this.island.openPrefs()));
+        this.actor.add_child(this._actions);
+
+        this.actor.connect('destroy', () => this._svc?.disconnectObject(this));
+    }
+
+    get interval() {
+        return 30000;
+    }
+
+    _action(text, onClick) {
+        const button = new St.Button({style_class: 'iceland-fitness-action', can_focus: true,
+            child: new St.Label({text})});
+        button.connect('clicked', onClick);
+        return button;
+    }
+
+    refresh() {
+        const svc = this.island.hevy ?? null;
+        if (svc !== this._svc) {
+            this._svc?.disconnectObject(this);
+            this._svc = svc;
+            svc?.connectObject('changed', () => this.refresh(), this);
+        }
+
+        const status = svc?.status ?? 'off';
+        const body = svc?.body() ?? null;
+        const recent = svc?.recent(2) ?? [];
+        const hasData = recent.length > 0 || !!body;
+        const ready = hasData && status !== 'off' && status !== 'nokey';
+
+        this._plan.visible = ready;
+        this._stats.visible = ready;
+        this._bodyRow.visible = ready && !!body;
+        this._recent.visible = ready && recent.length > 0;
+
+        let note = '';
+        if (!ready) {
+            if (status === 'off')
+                note = 'Turn on Hevy in Preferences to see your training.';
+            else if (status === 'nokey')
+                note = 'Add your Hevy Pro API key in Preferences.';
+            else if (status === 'auth')
+                note = 'Hevy rejected the API key. Check it in Preferences.';
+            else if (status === 'loading')
+                note = 'Loading from Hevy…';
+            else
+                note = svc?.error ? `Hevy: ${svc.error}` : 'Could not reach Hevy.';
+        } else if (status === 'error') {
+            note = svc?.error ? `${svc.error} — showing saved data` : 'Offline — showing saved data';
+        } else if (status === 'auth') {
+            note = 'API key rejected — showing saved data';
+        }
+        this._note.text = note;
+        this._note.visible = !!note;
+
+        this._title.text = 'Training';
+        this._sub.text = this._subtitle(svc, status);
+        if (ready) {
+            this._syncPlan(svc);
+            this._syncStats(svc);
+            this._syncBody(svc, body);
+            this._syncRecent(svc, recent);
+        }
+        this.island.relayout();
+    }
+
+    _subtitle(svc, status) {
+        const weekday = GLib.DateTime.new_now_local().format('%A');
+        if (!svc || !svc.updated)
+            return weekday;
+        const minutes = Math.max(0, Math.round(Date.now() / 1000 - svc.updated) / 60);
+        const ago = minutes < 1 ? 'just now' : minutes < 60 ? `${Math.round(minutes)} min ago` : `${Math.round(minutes / 60)} h ago`;
+        return `${weekday} · updated ${ago}${status === 'loading' ? ' · refreshing' : ''}`;
+    }
+
+    _syncPlan(svc) {
+        const today = svc.today();
+        if (today.routine) {
+            this._planTitle.text = `Today · ${today.routine.title}`;
+            const count = today.routine.exercises?.length ?? 0;
+            this._planSub.text = count ? `${count} exercises planned` : 'Routine planned';
+            return;
+        }
+        this._planTitle.text = today.rest ? 'Rest day' : 'No routine planned';
+        this._planSub.text = today.rest ? 'Nothing scheduled for today' : 'Pick one in Preferences → Hevy';
+    }
+
+    _syncStats(svc) {
+        const week = svc.week();
+        this._statValues.sessions.text = String(week.sessions);
+        this._statValues.sets.text = String(week.sets);
+        this._statValues.volume.text = svc.formatVolume(week.volume);
+    }
+
+    _syncBody(svc, body) {
+        if (!body) {
+            this._bodyRow.visible = false;
+            return;
+        }
+        const parts = [];
+        if (body.weight)
+            parts.push(svc.formatWeight(body.weight));
+        if (body.delta !== null && body.delta !== undefined) {
+            const delta = svc.formatWeight(Math.abs(body.delta)).replace(` ${svc.units}`, '');
+            parts.push(`${body.delta > 0 ? '+' : '−'}${delta} ${svc.units} / 30d`);
+        }
+        if (body.fat)
+            parts.push(`${body.fat.toFixed(1)}% fat`);
+        this._bodyText.text = parts.join(' · ') || 'No measurements yet';
+    }
+
+    _syncRecent(svc, recent) {
+        const key = JSON.stringify(recent.map(w => [w.id, w.updated_at]));
+        if (key === this._recentKey)
+            return;
+        this._recentKey = key;
+        this._recent.destroy_all_children();
+        for (const workout of recent) {
+            const stats = svc.workoutStats(workout);
+            const row = new St.BoxLayout({style_class: 'iceland-fitness-row'});
+            const title = new St.Label({text: workout.title || 'Workout', style_class: 'iceland-fitness-row-title',
+                x_expand: true, y_align: CENTER});
+            title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            const date = Date.parse(workout.start_time);
+            const when = date ? GLib.DateTime.new_from_unix_local(Math.floor(date / 1000)).format('%e %b').trim() : '';
+            row.add_child(title);
+            row.add_child(new St.Label({text: `${when} · ${stats.sets} sets`, style_class: 'iceland-fitness-row-meta',
+                y_align: CENTER}));
+            this._recent.add_child(row);
         }
     }
 }
