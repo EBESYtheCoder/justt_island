@@ -2,20 +2,45 @@
 
 A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the screen and springs open when you hover it.
 
+Current version: **1.5**
+
 ## Features
 
-- **Music** from any MPRIS player (Spotify, browsers, Rhythmbox…): cover art, scrolling titles, real-time audio visualizer
-  (uses `cava` if installed, otherwise a simulated one), a seek bar you can click or drag, shuffle and repeat
-- **Album-art colours**: the accent (and optionally the background) follow the cover
-- **Volume and brightness** pop-ups in place of GNOME's
-- **Charger**, **low battery** warnings, **Bluetooth** devices (with battery), **Caps Lock**
-- **Notification previews**, optionally replacing GNOME's banners
-- **Screen recording** timer (click to stop) and **download progress**, with a side bubble while music plays
-- **Idle mode**: an empty pill or a clock
-- **Notch style**: hang from the top edge of the screen
+### Music
+- Any MPRIS player (Spotify, browsers, Rhythmbox…): cover art, scrolling titles, seek bar you can click or drag, shuffle
+  and repeat
+- Real-time audio visualizer with `cava`, or a simulated one
+- Accent colour, and optionally the background, taken from the album art
+- Synced lyrics from your `.lrc` files or lrclib.net
+- Sneak peek of the cover and title when the song changes
+
+### Pages in the expanded island
+- **Home**: date, week and your next calendar events
+- **Timer**: countdown and stopwatch, kept running as a live activity
+- **Controls**: Focus, Dark, Night Light and Stay Awake switches, with CPU, memory and battery gauges
+
+### Live activities and notices
+- Volume and brightness pop-ups in place of GNOME's
+- Screen recording timer (click to stop), download progress, and file copy, move, compress and extract progress, in a
+  side bubble while music plays
+- Orange and green dots while the microphone or camera is in use
+- Charger, low battery, Bluetooth devices, Caps Lock, Do Not Disturb, network changes, USB drives and unlocking
+- Calendar event reminders
+- Notifications as a small card, optionally replacing GNOME's banners
+
+### Look and controls
+- Floating pill, or a notch with curved corners; one-click presets for both
+- Glass behind the expanded island when Blur my Shell is running
+- Idle island empty, or with a clock or the date
 - Spring animations with adjustable speed and bounciness
-- Scroll for volume or tracks, middle-click to play/pause, right-click for settings
-- More than 60 settings
+- Scroll for volume or tracks, swipe sideways with two fingers for tracks
+- Choose what left, double, middle and right click do
+- Over 90 settings
+
+## Privacy
+
+With online lyrics on (the default), the title, artist and album of the song are sent to lrclib.net. This can be turned
+off in the settings.
 
 ## Install from source
 
@@ -27,11 +52,35 @@ A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the scree
 
 Optional: install `cava` for the real audio visualizer.
 
+## Hevy integration
+
+Optional, needs Hevy Pro. In Hevy, go to Settings → Developer → API key, then paste it into
+the extension's Preferences → Hevy page, press the check button, and hit Test.
+
+- **Fitness tab**: today's planned routine, this week's sessions, sets and volume, body weight
+  (with a 30-day change), body fat and your two most recent workouts.
+- **Weekly plan**: assign a Hevy routine to each weekday; the island uses it to say what's on today.
+- **Read-only**: only `GET` requests. Data is cached in `~/.cache/dynamic-iceland/hevy.json` and
+  refreshed every 10 minutes by default (well under Hevy's 1,000 requests / 5 minutes limit).
+- **Units**: kilograms or pounds; the API always returns kilograms.
+
 ## Build the upload zip for extensions.gnome.org
 
 From the `dynamic-iceland` folder:
 
     gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=LICENSE .
+
+## Changelog
+
+### 1.5
+- Home, timer and controls pages in the expanded island
+- Microphone and camera dots
+- Do Not Disturb, network, USB drive and unlock notices, and calendar reminders
+- Sneak peek on song change, two-finger swipe for tracks
+- Curved notch corners, notch and floating pill presets, Blur my Shell glass
+- File copy, move, compress and extract progress (from 1.4)
+- Fixed one scroll notch counting twice
+- Clicking or scrolling on the resting island no longer expands it (when it opens on hover)
 
 ## License
 
