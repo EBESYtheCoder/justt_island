@@ -44,6 +44,12 @@
 .justt-hud-value { font-size: 9.5pt; font-weight: 600; font-feature-settings: "tnum"; min-width: 34px; text-align: right; }
 .justt-hud-label { font-size: 10pt; font-weight: 600; }
 
+.justt-voice { spacing: 10px; }
+.justt-voice-icon { icon-size: 18px; }
+.justt-voice-bars { spacing: 2px; }
+.justt-voice-bar { width: 3px; border-radius: 2px; background-color: #fff; }
+.justt-voice-text { font-size: 10pt; font-weight: 600; }
+
 .justt-notice { spacing: 12px; }
 .justt-notice-text { spacing: 1px; }
 .justt-notice-title { font-size: 10pt; font-weight: 700; }

@@ -1,0 +1,14 @@
+[Unit]
+Description=Justt Island offline voice helper
+Documentation=https://github.com/EBESYtheCoder/justt_island
+After=pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+Environment=JUSTT_VOICE_MODEL=@DATA@/model
+ExecStart=@DATA@/venv/bin/python @DATA@/daemon.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

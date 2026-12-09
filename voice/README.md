@@ -1,0 +1,41 @@
+# Justt Island voice helper
+
+Offline push-to-talk for the island. Audio is recorded locally, recognised with
+[Vosk](https://alphacephei.com/vosk/) and only the resulting text crosses D-Bus
+to the extension. Nothing is uploaded.
+
+## Install
+
+```bash
+./voice/install.sh
+```
+
+The script creates a small virtualenv in `~/.local/share/justt-island/voice`,
+installs Vosk, downloads the ~40 MB English model once, and enables the
+`justt-voice.service` systemd user unit.
+
+Then enable **Preferences → Voice → Enable voice control** and press
+<kbd>Super</kbd>+<kbd>I</kbd>. Press it again to stop before the silence timeout.
+
+## Commands
+
+| What | Examples |
+| --- | --- |
+| Music | `play`, `pause`, `next`, `previous`, `play some jazz` |
+| Volume | `volume up`, `volume down`, `volume 40`, `mute` |
+| Desktop | `open Firefox`, `focus Spotify`, `timer 10 minutes`, `do not disturb` |
+| Island | `workout`, `settings`, `lock`, `help` |
+
+Speech is matched against explicit phrases in `lib/voice-intents.js`; an
+unrecognised sentence only makes the island repeat what it heard.
+
+## Service
+
+```bash
+systemctl --user status justt-voice
+journalctl --user -u justt-voice -f
+gdbus call --session --dest org.justt.Voice --object-path /org/justt/Voice --method org.justt.Voice.Toggle
+```
+
+The model lives in `~/.local/share/justt-island/voice/model`. Override it with
+`JUSTT_VOICE_MODEL` in the unit if you want another language.

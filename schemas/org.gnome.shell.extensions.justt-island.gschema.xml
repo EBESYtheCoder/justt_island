@@ -466,5 +466,27 @@
       <default>0</default>
       <summary>Bumped to clear the Hevy cache</summary>
     </key>
+    <key name="voice-enabled" type="b">
+      <default>false</default>
+      <summary>Route speech commands through the island</summary>
+    </key>
+    <key name="voice-show-partials" type="b">
+      <default>true</default>
+      <summary>Show the live transcript while listening</summary>
+    </key>
+    <key name="voice-min-confidence" type="i">
+      <range min="0" max="100"/>
+      <default>55</default>
+      <summary>Minimum recognition confidence, in percent</summary>
+    </key>
+    <key name="voice-max-seconds" type="i">
+      <range min="3" max="30"/>
+      <default>8</default>
+      <summary>Longest single voice command, in seconds</summary>
+    </key>
+    <key name="toggle-voice" type="as">
+      <default><![CDATA[['<Super>i']]]></default>
+      <summary>Start or stop listening for a voice command</summary>
+    </key>
   </schema>
 </schemalist>

@@ -5,7 +5,7 @@ A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the scree
 Justt Island is a fork of [dynamic iceLand](https://github.com/icesys/dynamic_iceland) by icesys, with a floating HIG
 layout, a live clock in the idle pill and a Hevy fitness integration.
 
-Current version: **1.7**
+Current version: **1.8**
 
 ## Features
 
@@ -31,6 +31,12 @@ Current version: **1.7**
 - Calendar event reminders
 - Notifications as a small card, optionally replacing GNOME's banners
 
+### Voice
+- Offline push-to-talk with <kbd>Super</kbd>+<kbd>I</kbd>: local Vosk recognition, nothing uploaded
+- Media (play, pause, next, previous), volume, apps, timers, Do Not Disturb, lock and the fitness page
+- Live transcript and a small level meter in the island; a confidence gate repeats anything it is unsure about
+- Install the helper once with `./voice/install.sh`; it runs as `justt-voice.service`
+
 ### Look and controls
 - Floating pill, or a notch with curved corners; one-click presets for both
 - Glass behind the expanded island when Blur my Shell is running
@@ -45,6 +51,9 @@ Current version: **1.7**
 With online lyrics on (the default), the title, artist and album of the song are sent to lrclib.net. This can be turned
 off in the settings.
 
+Voice control is offline: audio is recorded locally and recognised by a Vosk model on this computer. Only the resulting
+text is passed to the extension; it never leaves the machine.
+
 ## Install from source
 
     git clone https://github.com/EBESYtheCoder/justt_island.git
@@ -54,6 +63,12 @@ off in the settings.
     gnome-extensions enable justt_island@justt
 
 Optional: install `cava` for the real audio visualizer.
+
+Optional: install the offline voice helper (Python, Vosk, ~40 MB model) with:
+
+    ./voice/install.sh
+
+Then enable **Preferences → Voice → Enable voice control** and press <kbd>Super</kbd>+<kbd>I</kbd>.
 
 ## Hevy integration
 
@@ -71,9 +86,15 @@ the extension's Preferences → Hevy page, press the check button, and hit Test.
 
 From the repo root:
 
-    gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=LICENSE .
+    gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=voice --extra-source=LICENSE .
 
 ## Changelog
+
+### 1.8
+- Offline voice control: Super+I push-to-talk, Vosk helper over D-Bus, live transcript and level meter
+- Commands for media, volume, apps, timers, Do Not Disturb, lock and the fitness page
+- Voice preferences page with helper status and a one-click listen test
+- `voice/install.sh` sets up the model, virtualenv and systemd user service
 
 ### 1.7
 - Renamed the project to Justt Island (repo, UUID, schema and settings path)

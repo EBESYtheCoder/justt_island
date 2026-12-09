@@ -13,7 +13,7 @@ import {AudioFeed} from './visualizer.js';
 import {Agenda} from '../services/agenda.js';
 import {Timer} from '../services/timer.js';
 import {ControlsPage, FitnessPage, HomePage, TimerPage} from './pages.js';
-import {CompactMusicView, ExpandedMusicView, HudView, IdleView, LiveView, NoticeView, NotificationView} from './views.js';
+import {CompactMusicView, ExpandedMusicView, HudView, IdleView, LiveView, NoticeView, NotificationView, VoiceView} from './views.js';
 
 const BUBBLE_GAP = 6;
 const BUBBLE_MIN = 30;
@@ -29,6 +29,7 @@ export class Island {
     constructor(settings, openPrefs) {
         this.settings = settings;
         this._openPrefs = openPrefs;
+        this.services = {};
         this.feed = new AudioFeed(settings);
         this._player = null;
         this._art = null;
@@ -92,6 +93,7 @@ export class Island {
             compact: new CompactMusicView(this),
             expanded: new ExpandedMusicView(this),
             hud: new HudView(this),
+            voice: new VoiceView(this),
             notice: new NoticeView(this),
             notification: new NotificationView(this),
             live: new LiveView(this),
@@ -239,6 +241,36 @@ export class Island {
         if (!fresh)
             this._bounce(true);
         return true;
+    }
+
+    // ---- Voice
+
+    get voiceBusy() {
+        return this._temp === 'voice';
+    }
+
+    showVoice(state, text) {
+        if (this._gone)
+            return;
+        this._views.voice.show(state, text);
+        this._showTemp('voice', 120000);
+    }
+
+    setVoiceLevel(level) {
+        if (this._gone)
+            return;
+        this._views.voice.setLevel(level);
+    }
+
+    hideVoice() {
+        if (this._gone || this._temp !== 'voice')
+            return;
+        if (this._tempTimer) {
+            GLib.source_remove(this._tempTimer);
+            this._tempTimer = 0;
+        }
+        this._temp = null;
+        this._update();
     }
 
     setLive(key, item) {

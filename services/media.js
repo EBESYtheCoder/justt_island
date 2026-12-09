@@ -241,6 +241,37 @@ export class MediaService {
         this._choose();
     }
 
+    // Voice control: act on whichever player the island is showing. Returns false when there is nothing to act on.
+    command(action) {
+        const player = this._current;
+        if (!player)
+            return false;
+        switch (action) {
+        case 'play':
+            if (player.status !== 'Playing')
+                player.playPause();
+            return true;
+        case 'pause':
+            if (player.status === 'Playing')
+                player.playPause();
+            return true;
+        case 'playPause':
+            player.playPause();
+            return true;
+        case 'next':
+            player.next();
+            return true;
+        case 'previous':
+            player.previous();
+            return true;
+        case 'raise':
+            player.raise();
+            return true;
+        default:
+            return false;
+        }
+    }
+
     _ignored(player) {
         const list = this._settings.get_strv('ignored-players').map(s => s.trim().toLowerCase()).filter(Boolean);
         const names = `${player.busName} ${player.identity}`.toLowerCase();

@@ -784,6 +784,70 @@ export class NoticeView {
     }
 }
 
+// Voice commands: microphone, a small level meter and the live transcript or feedback
+export class VoiceView {
+    constructor(island) {
+        this.island = island;
+        this.actor = new St.BoxLayout({style_class: 'justt-voice'});
+        this._icon = new St.Icon({style_class: 'justt-voice-icon', y_align: Clutter.ActorAlign.CENTER,
+            gicon: new Gio.ThemedIcon({name: 'audio-input-microphone-symbolic'})});
+        this._bars = new St.BoxLayout({style_class: 'justt-voice-bars', spacing: 2, y_align: Clutter.ActorAlign.CENTER});
+        this._levels = [];
+        for (let i = 0; i < 5; i++) {
+            const bar = new St.Widget({style_class: 'justt-voice-bar', y_align: Clutter.ActorAlign.CENTER});
+            this._bars.add_child(bar);
+            this._levels.push(bar);
+        }
+        this._text = new Marquee('justt-voice-text');
+        this._text.configure(260, true);
+        this.actor.add_child(this._icon);
+        this.actor.add_child(this._bars);
+        this.actor.add_child(this._text);
+        this._accent = '#ffffff';
+        this._state = 'listening';
+        this._level = 0;
+    }
+
+    padding() {
+        return [8, 16, 8, 14];
+    }
+
+    restyle(colors) {
+        this._accent = colors.accent;
+        this._paint();
+    }
+
+    show(state, text) {
+        this._state = state;
+        this._text.text = text ?? '';
+        const icon = state === 'error' ? 'dialog-warning-symbolic'
+            : state === 'done' ? 'emblem-ok-symbolic' : 'audio-input-microphone-symbolic';
+        this._icon.gicon = new Gio.ThemedIcon({name: icon});
+        this._bars.visible = state === 'listening';
+        this._paint();
+        if (state === 'listening')
+            this.setLevel(this._level);
+    }
+
+    setLevel(level) {
+        this._level = Math.max(0, Math.min(1, Number(level) || 0));
+        const count = this._levels.length;
+        this._levels.forEach((bar, i) => {
+            const centre = 1 - Math.abs(i - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
+            const height = 4 + Math.round((4 + this._level * 16) * (0.35 + 0.65 * centre));
+            bar.set_size(3, Math.max(4, Math.min(22, height)));
+        });
+    }
+
+    _paint() {
+        const color = this._state === 'error' ? '#ff453a'
+            : this._state === 'done' ? '#30d158' : this._accent;
+        this._icon.style = `color: ${color};`;
+        for (const bar of this._levels)
+            bar.style = `background-color: ${color};`;
+    }
+}
+
 // An icon that lands with a little bounce
 function pop(icon) {
     icon.set_pivot_point(0.5, 0.5);

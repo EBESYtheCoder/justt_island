@@ -291,6 +291,48 @@ export default class JusttIslandPrefs extends ExtensionPreferences {
         fillPlan();
         loadRoutines();
 
+        // Voice
+        page = b.page(window, 'Voice', 'audio-input-microphone-symbolic');
+        g = b.group(page, 'Offline voice control', 'Push-to-talk: Super+I starts and stops listening. Audio never leaves this computer.');
+        g.add(b.toggle('voice-enabled', 'Enable voice control'));
+        g.add(b.toggle('voice-show-partials', 'Show what I am hearing', 'Live transcript while you speak'));
+        g.add(b.spin('voice-min-confidence', 'Minimum confidence', 'percent; below this the island repeats what it heard', 0, 100, 5));
+        g.add(b.spin('voice-max-seconds', 'Listen for at most', 'seconds', 3, 30, 1));
+
+        const helper = new Adw.ActionRow({title: 'Voice helper', subtitle: 'Checking…'});
+        const listen = new Gtk.Button({label: 'Listen', valign: Gtk.Align.CENTER});
+        helper.add_suffix(listen);
+        g.add(helper);
+        const checkHelper = () => {
+            Gio.DBus.session.call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+                'NameHasOwner', new GLib.Variant('(s)', ['org.justt.Voice']), new GLib.VariantType('(b)'),
+                Gio.DBusCallFlags.NONE, 2000, null, (conn, res) => {
+                    try {
+                        const [running] = conn.call_finish(res).deepUnpack();
+                        helper.subtitle = running ? 'Running' : 'Not installed — run voice/install.sh in the extension folder';
+                    } catch {
+                        helper.subtitle = 'Not available';
+                    }
+                });
+        };
+        listen.connect('clicked', () => {
+            Gio.DBus.session.call('org.justt.Voice', '/org/justt/Voice', 'org.justt.Voice', 'Toggle',
+                null, new GLib.VariantType('(b)'), Gio.DBusCallFlags.NONE, 2000, null, () => {
+                    helper.subtitle = 'Listening — say a command';
+                });
+        });
+        checkHelper();
+
+        g = b.group(page, 'Commands', 'Say any of these after pressing Super+I');
+        for (const [title, subtitle] of [
+            ['Music', 'play, pause, next, previous, play some jazz'],
+            ['Volume', 'volume up, volume down, volume 40, mute'],
+            ['Desktop', 'open Firefox, focus Spotify, timer 10 minutes, do not disturb'],
+            ['Island', 'workout, settings, lock, help'],
+        ]) {
+            g.add(new Adw.ActionRow({title, subtitle}));
+        }
+
         // Features
         page = b.page(window, 'Features', 'preferences-system-notifications-symbolic');
         g = b.group(page, 'System');
