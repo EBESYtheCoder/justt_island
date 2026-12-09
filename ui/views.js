@@ -791,7 +791,8 @@ export class VoiceView {
         this.actor = new St.BoxLayout({style_class: 'justt-voice'});
         this._icon = new St.Icon({style_class: 'justt-voice-icon', y_align: Clutter.ActorAlign.CENTER,
             gicon: new Gio.ThemedIcon({name: 'audio-input-microphone-symbolic'})});
-        this._bars = new St.BoxLayout({style_class: 'justt-voice-bars', spacing: 2, y_align: Clutter.ActorAlign.CENTER});
+        this._bars = new St.BoxLayout({style_class: 'justt-voice-bars', y_align: Clutter.ActorAlign.CENTER});
+        this._bars.style = 'spacing: 2px;';
         this._levels = [];
         for (let i = 0; i < 5; i++) {
             const bar = new St.Widget({style_class: 'justt-voice-bar', y_align: Clutter.ActorAlign.CENTER});

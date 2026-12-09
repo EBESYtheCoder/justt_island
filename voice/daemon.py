@@ -146,9 +146,9 @@ class VoiceDaemon:
         Gio.bus_own_name(
             Gio.BusType.SESSION,
             BUS_NAME,
-            Gio.BusNameOwnerFlags.NONE,
+            Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.REPLACE,
             self._on_bus,
-            None,
+            self._on_name,
             self._on_name_lost,
         )
         self.loop.run()
@@ -156,6 +156,9 @@ class VoiceDaemon:
     def _on_bus(self, connection, _name):
         self.connection = connection
         connection.register_object(OBJECT_PATH, self.node.interfaces[0], self._handle, None, None)
+        log("connected to the session bus")
+
+    def _on_name(self, _connection, _name):
         log("ready on", BUS_NAME)
 
     def _on_name_lost(self, _connection, _name):
