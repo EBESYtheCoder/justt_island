@@ -4,6 +4,12 @@ Offline push-to-talk and an optional wake word for the island. Audio is recorded
 locally, recognised with [Vosk](https://alphacephei.com/vosk/) and only the
 resulting text crosses D-Bus to the extension. Nothing is uploaded.
 
+While the island is listening, the extension lowers the current MPRIS player's
+own volume to 20% and restores it when listening ends. System volume is left
+alone, so spoken volume commands still behave normally. Players that do not
+expose a volume fall back to lowering the system sink, and a spoken volume
+change made while listening is preserved.
+
 ## Install
 
 ```bash

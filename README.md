@@ -5,7 +5,7 @@ A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the scree
 Justt Island is a fork of [dynamic iceLand](https://github.com/icesys/dynamic_iceland) by icesys, with a floating HIG
 layout, a live clock in the idle pill and a Hevy fitness integration.
 
-Current version: **1.9**
+Current version: **1.10**
 
 ## Features
 
@@ -35,6 +35,7 @@ Current version: **1.9**
 - Offline push-to-talk with <kbd>Super</kbd>+<kbd>I</kbd>: local Vosk recognition, nothing uploaded
 - Media (play, pause, next, previous), volume, apps, timers, Do Not Disturb, lock and the fitness page
 - Live transcript and a small level meter in the island; a confidence gate repeats anything it is unsure about
+- Lowers the current player's volume while listening, then restores it (falls back to system volume for players without one)
 - Optional wake word: say “hey justt” while the screen is unlocked, then your command; it pauses on lock
 - Install the helper once with `./voice/install.sh`; it runs as `justt-voice.service`
 
@@ -93,6 +94,11 @@ From the repo root:
     gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=voice --extra-source=LICENSE .
 
 ## Changelog
+
+### 1.10
+- Duck the active music player while the island listens, then restore its volume
+- Ducking changes only the player, so “volume up” and “volume down” still work as spoken
+- Players without an MPRIS volume fall back to ducking the system sink, keeping any spoken volume change
 
 ### 1.9
 - Optional “hey justt” wake word: listens only while the screen is unlocked and pauses on lock

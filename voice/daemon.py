@@ -434,10 +434,10 @@ class VoiceDaemon:
             full_result,
         )
 
-        if text:
+        if text and not self._screen_locked:
             log("final:", text, f"({score:.2f})")
             self.emit("Final", GLib.Variant("(sd)", (text, score)))
-        elif not self.stop_event.is_set() and not quiet_empty:
+        elif not self.stop_event.is_set() and not self._screen_locked and not quiet_empty:
             # A manual stop with nothing said is a cancel, not an error
             self.emit("Error", GLib.Variant("(s)", ("I did not catch that",)))
 

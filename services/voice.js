@@ -25,6 +25,10 @@ export class VoiceService {
         this._state = 'idle';
         this._lastLevel = 0;
         this._nameWatch = 0;
+        this._duck = null;
+        this._sink = null;
+        this._sinkDirty = false;
+        this._duckTimer = 0;
 
         this._signalId = Gio.DBus.session.signal_subscribe(BUS, IFACE, null, PATH, null,
             Gio.DBusSignalFlags.NONE, (conn, sender, path, iface, signal, params) => {
@@ -32,8 +36,10 @@ export class VoiceService {
             });
 
         settings.connectObject('changed::voice-enabled', () => {
-            if (!settings.get_boolean('voice-enabled'))
+            if (!settings.get_boolean('voice-enabled')) {
+                this._restoreMedia();
                 this.stop();
+            }
             this._applyWake();
         }, this);
         settings.connectObject('changed::voice-wake', () => this._applyWake(), this);
@@ -57,6 +63,7 @@ export class VoiceService {
         }
         this._clearHide();
         this._clearRetry();
+        this._restoreMedia();
         this._settings.disconnectObject(this);
         this._settings = null;
         this._island.hideVoice();
@@ -129,8 +136,10 @@ export class VoiceService {
             if (state === 'listening') {
                 this._clearHide();
                 this._lastPartial = '';
+                this._duckMedia();
                 this._show('listening', 'Listening…');
             } else if (state === 'idle') {
+                this._restoreMedia();
                 this._hideSoon(this._island.voiceBusy ? 1200 : 500);
             }
             break;
@@ -335,14 +344,27 @@ export class VoiceService {
     }
 
     _volumeStep(delta) {
+        // While the sink is ducked, step from the level it had before ducking,
+        // so "volume up" after listening ends at the level the user expects.
+        const base = this._sink?.volume;
+        const target = base === undefined ? null : clamp(Math.round(base * 100 + delta), 0, 100);
+        if (target !== null)
+            this._sinkDirty = true;
         // Speaking to raise the volume should also lift a mute, as the keys do
         this._wpctl(['set-mute', '@DEFAULT_AUDIO_SINK@', '0'], () => {
+            if (target !== null) {
+                this._wpctl(['set-volume', '--limit', '1.0', '@DEFAULT_AUDIO_SINK@', `${target}%`],
+                    () => this._showVolume());
+                return;
+            }
             this._wpctl(['set-volume', '--limit', '1.0', '@DEFAULT_AUDIO_SINK@',
                 `${Math.abs(delta)}%${delta > 0 ? '+' : '-'}`], () => this._showVolume());
         });
     }
 
     _volumeSet(value) {
+        if (this._sink)
+            this._sinkDirty = true;
         this._wpctl(['set-mute', '@DEFAULT_AUDIO_SINK@', '0'], () => {
             this._wpctl(['set-volume', '--limit', '1.0', '@DEFAULT_AUDIO_SINK@', `${clamp(value, 0, 100)}%`],
                 () => this._showVolume());
@@ -503,6 +525,93 @@ export class VoiceService {
     _fail(message) {
         this._show('error', message);
         this._hideSoon(3200);
+    }
+
+    // Lower the music while the microphone is open, then put it back.
+    // Player volume is preferred: spoken "volume up/down" changes the sink and
+    // is therefore never undone by the restore. Players without a usable
+    // MPRIS volume fall back to ducking the system sink.
+    _duckMedia() {
+        const media = this._service('MediaService');
+        const player = media?.player;
+        if (!player?.playing)
+            return;
+        const volume = player.volume;
+        if (volume === null) {
+            this._duckSink(`${player.identity} has no MPRIS volume`);
+            return;
+        }
+        if (volume <= 0.21)
+            return;
+        this._restoreMedia();
+        this._duck = {player, volume};
+        player.setVolume(0.2, ok => {
+            if (ok) {
+                console.debug(`Justt Island: ducked ${player.identity} ${volume.toFixed(2)} -> 0.20`);
+                return;
+            }
+            this._duck = null;
+            if (this._state === 'listening')
+                this._duckSink(`${player.identity} refused MPRIS volume`);
+        });
+        this._armDuckTimer();
+    }
+
+    _duckSink(reason) {
+        console.debug(`Justt Island: ducking system volume (${reason})`);
+        this._wpctl(['get-volume', '@DEFAULT_AUDIO_SINK@'], out => {
+            if (this._state !== 'listening' || this._sink)
+                return;
+            const volume = Number(out.match(/Volume:\s*([\d.]+)/)?.[1] ?? 0);
+            if (volume <= 0.21)
+                return;
+            this._sink = {volume, ducked: 0.2};
+            this._sinkDirty = false;
+            this._wpctl(['set-volume', '@DEFAULT_AUDIO_SINK@', '20%']);
+            this._armDuckTimer();
+        });
+    }
+
+    _armDuckTimer() {
+        if (this._duckTimer)
+            return;
+        this._duckTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 35, () => {
+            this._duckTimer = 0;
+            this._restoreMedia();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _restoreMedia() {
+        if (this._duckTimer) {
+            GLib.source_remove(this._duckTimer);
+            this._duckTimer = 0;
+        }
+        const duck = this._duck;
+        this._duck = null;
+        if (duck) {
+            duck.player?.setVolume(duck.volume);
+            console.debug(`Justt Island: restored ${duck.player?.identity ?? 'player'} to ${duck.volume.toFixed(2)}`);
+        }
+        const sink = this._sink;
+        this._sink = null;
+        if (sink) {
+            if (this._sinkDirty) {
+                // A spoken volume command set an explicit level while the sink
+                // was ducked; that level is the one the user asked for.
+                this._sinkDirty = false;
+                console.debug('Justt Island: keeping the spoken volume level');
+                return;
+            }
+            this._wpctl(['get-volume', '@DEFAULT_AUDIO_SINK@'], out => {
+                const current = Number(out.match(/Volume:\s*([\d.]+)/)?.[1] ?? NaN);
+                // Only put the original level back if nothing moved it since.
+                if (!Number.isFinite(current) || Math.abs(current - sink.ducked) > 0.02)
+                    return;
+                const percent = Math.round(clamp(sink.volume, 0, 1) * 100);
+                this._wpctl(['set-volume', '--limit', '1.0', '@DEFAULT_AUDIO_SINK@', `${percent}%`]);
+            });
+        }
     }
 
     _hideSoon(ms) {

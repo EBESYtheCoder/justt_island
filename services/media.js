@@ -123,6 +123,31 @@ export class Player extends EventEmitter {
         return this._prop(this._player, 'CanGoPrevious') !== false;
     }
 
+    // 0..1, or null when the player does not expose a volume
+    get volume() {
+        const v = this._prop(this._player, 'Volume');
+        return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+    }
+
+    setVolume(volume, callback) {
+        if (!this._player) {
+            callback?.(false);
+            return;
+        }
+        Gio.DBus.session.call(this.busName, OBJECT_PATH, 'org.freedesktop.DBus.Properties', 'Set',
+            new GLib.Variant('(ssv)', [PLAYER_IFACE, 'Volume', new GLib.Variant('d', volume)]),
+            null, Gio.DBusCallFlags.NONE, 3000, null, (conn, res) => {
+                try {
+                    conn.call_finish(res);
+                    callback?.(true);
+                } catch (e) {
+                    // Some players (and confined apps) refuse Properties.Set
+                    console.debug(`Justt Island: ${this.busName} volume: ${e.message}`);
+                    callback?.(false);
+                }
+            });
+    }
+
     // The desktop app behind the player, found from DesktopEntry or, for browsers, by name
     get app() {
         if (this._app !== undefined)
@@ -217,6 +242,10 @@ export class MediaService {
         for (const player of this._players.values())
             player.destroy();
         this._players.clear();
+    }
+
+    get player() {
+        return this._current;
     }
 
     _add(busName) {
