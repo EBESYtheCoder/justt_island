@@ -1,8 +1,8 @@
 # Justt Island voice helper
 
-Offline push-to-talk for the island. Audio is recorded locally, recognised with
-[Vosk](https://alphacephei.com/vosk/) and only the resulting text crosses D-Bus
-to the extension. Nothing is uploaded.
+Offline push-to-talk and an optional wake word for the island. Audio is recorded
+locally, recognised with [Vosk](https://alphacephei.com/vosk/) and only the
+resulting text crosses D-Bus to the extension. Nothing is uploaded.
 
 ## Install
 
@@ -16,6 +16,16 @@ installs Vosk, downloads the ~40 MB English model once, and enables the
 
 Then enable **Preferences → Voice → Enable voice control** and press
 <kbd>Super</kbd>+<kbd>I</kbd>. Press it again to stop before the silence timeout.
+
+For hands-free use, enable **Wake word: “hey justt”** on the same page. The
+helper then keeps the microphone open while the screen is unlocked, waits for
+the exact phrase, and switches to a command recogniser. It pauses on lock, stops
+when voice control is disabled, and is off by default. GNOME's microphone dot
+stays lit while it is listening, and it costs more battery than push-to-talk.
+
+The wake word is matched only at the end of an utterance and must be the whole
+transcript, so “hey, just a second” is ignored. Confidence and cooldown are
+adjustable in Preferences.
 
 ## Commands
 

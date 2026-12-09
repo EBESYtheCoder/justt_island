@@ -24,6 +24,7 @@ export class VoiceService {
         this._retryTimer = 0;
         this._state = 'idle';
         this._lastLevel = 0;
+        this._nameWatch = 0;
 
         this._signalId = Gio.DBus.session.signal_subscribe(BUS, IFACE, null, PATH, null,
             Gio.DBusSignalFlags.NONE, (conn, sender, path, iface, signal, params) => {
@@ -33,13 +34,26 @@ export class VoiceService {
         settings.connectObject('changed::voice-enabled', () => {
             if (!settings.get_boolean('voice-enabled'))
                 this.stop();
+            this._applyWake();
         }, this);
+        settings.connectObject('changed::voice-wake', () => this._applyWake(), this);
+        settings.connectObject('changed::voice-wake-sensitivity', () => this._applyWake(), this);
+        settings.connectObject('changed::voice-wake-cooldown', () => this._applyWake(), this);
+
+        // The helper may start after the shell, or restart under us
+        this._nameWatch = Gio.bus_watch_name(Gio.BusType.SESSION, BUS, Gio.BusNameWatcherFlags.NONE,
+            () => this._applyWake(), () => {});
+        this._applyWake();
     }
 
     destroy() {
         if (this._signalId) {
             Gio.DBus.session.signal_unsubscribe(this._signalId);
             this._signalId = 0;
+        }
+        if (this._nameWatch) {
+            Gio.bus_unwatch_name(this._nameWatch);
+            this._nameWatch = 0;
         }
         this._clearHide();
         this._clearRetry();
@@ -51,13 +65,17 @@ export class VoiceService {
 
     // ---- D-Bus -------------------------------------------------------------
 
-    _call(method, params, replyType, callback) {
+    _call(method, params, replyType, callback, quiet = false) {
         Gio.DBus.session.call(BUS, PATH, IFACE, method, params, replyType, Gio.DBusCallFlags.NONE,
             8000, null, (conn, res) => {
                 try {
                     const value = conn.call_finish(res);
                     callback?.(value);
                 } catch (e) {
+                    if (quiet) {
+                        console.debug(`Justt Island: ${method} while helper is away: ${e.message}`);
+                        return;
+                    }
                     const message = e.message ?? String(e);
                     this._fail(message.includes('ServiceUnknown') || message.includes('not provided')
                         ? 'Voice helper is not installed'
@@ -83,6 +101,21 @@ export class VoiceService {
     stop() {
         this._call('StopListening', null, new GLib.VariantType('()'), null);
         this._hideSoon(250);
+    }
+
+    // Wake listening is entirely the helper's job; this only tells it whether
+    // the setting is on. The helper pauses itself when the screen locks.
+    _applyWake() {
+        if (!this._settings)
+            return;
+        const enabled = this._settings.get_boolean('voice-enabled') &&
+            this._settings.get_boolean('voice-wake');
+        this._call('ConfigureWake',
+            new GLib.Variant('(ii)', [this._settings.get_int('voice-wake-sensitivity'),
+                this._settings.get_int('voice-wake-cooldown')]),
+            new GLib.VariantType('()'), null, true);
+        this._call('SetWake', new GLib.Variant('(b)', [enabled]),
+            new GLib.VariantType('(b)'), null, true);
     }
 
     _onSignal(signal, params) {

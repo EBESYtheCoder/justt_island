@@ -484,6 +484,20 @@
       <default>8</default>
       <summary>Longest single voice command, in seconds</summary>
     </key>
+    <key name="voice-wake" type="b">
+      <default>false</default>
+      <summary>Listen for the wake word while the screen is unlocked</summary>
+    </key>
+    <key name="voice-wake-sensitivity" type="i">
+      <range min="50" max="100"/>
+      <default>85</default>
+      <summary>Minimum confidence for the wake word, in percent</summary>
+    </key>
+    <key name="voice-wake-cooldown" type="i">
+      <range min="1" max="10"/>
+      <default>2</default>
+      <summary>Seconds to ignore the wake word after a command</summary>
+    </key>
     <key name="toggle-voice" type="as">
       <default><![CDATA[['<Super>i']]]></default>
       <summary>Start or stop listening for a voice command</summary>

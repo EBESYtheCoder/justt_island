@@ -298,6 +298,10 @@ export default class JusttIslandPrefs extends ExtensionPreferences {
         g.add(b.toggle('voice-show-partials', 'Show what I am hearing', 'Live transcript while you speak'));
         g.add(b.spin('voice-min-confidence', 'Minimum confidence', 'percent; below this the island repeats what it heard', 0, 100, 5));
         g.add(b.spin('voice-max-seconds', 'Listen for at most', 'seconds', 3, 30, 1));
+        g.add(b.toggle('voice-wake', 'Wake word: “hey justt”',
+            'Listens while the screen is unlocked; the microphone stays open and the privacy dot stays lit'));
+        g.add(b.spin('voice-wake-sensitivity', 'Wake word confidence', 'percent; lower is more sensitive', 50, 100, 5));
+        g.add(b.spin('voice-wake-cooldown', 'Wake word cooldown', 'seconds between wake commands', 1, 10, 1));
 
         const helper = new Adw.ActionRow({title: 'Voice helper', subtitle: 'Checking…'});
         const listen = new Gtk.Button({label: 'Listen', valign: Gtk.Align.CENTER});
