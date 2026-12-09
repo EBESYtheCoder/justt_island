@@ -302,13 +302,18 @@ export class VoiceService {
     }
 
     _volumeStep(delta) {
-        this._wpctl(['set-volume', '@DEFAULT_AUDIO_SINK@', `${Math.abs(delta)}%${delta > 0 ? '+' : '-'}`],
-            () => this._showVolume());
+        // Speaking to raise the volume should also lift a mute, as the keys do
+        this._wpctl(['set-mute', '@DEFAULT_AUDIO_SINK@', '0'], () => {
+            this._wpctl(['set-volume', '--limit', '1.0', '@DEFAULT_AUDIO_SINK@',
+                `${Math.abs(delta)}%${delta > 0 ? '+' : '-'}`], () => this._showVolume());
+        });
     }
 
     _volumeSet(value) {
-        this._wpctl(['set-volume', '@DEFAULT_AUDIO_SINK@', `${clamp(value, 0, 150)}%`],
-            () => this._showVolume());
+        this._wpctl(['set-mute', '@DEFAULT_AUDIO_SINK@', '0'], () => {
+            this._wpctl(['set-volume', '--limit', '1.0', '@DEFAULT_AUDIO_SINK@', `${clamp(value, 0, 100)}%`],
+                () => this._showVolume());
+        });
     }
 
     _volumeMute() {
