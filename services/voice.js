@@ -455,19 +455,21 @@ export class VoiceService {
     _appEntries() {
         const defaults = this._defaultIds();
         const entries = [];
-        for (const app of Shell.AppSystem.get_default().get_installed()) {
-            const info = app.get_app_info();
+        // GNOME 49 changed Shell.AppSystem.get_installed() to return Gio.AppInfo
+        // entries, so build the list from Gio directly and resolve the Shell.App
+        // only when a command needs to focus or close a window.
+        for (const info of Gio.AppInfo.get_all()) {
             if (!info || info.should_show?.() === false)
                 continue;
             const id = info.get_id() ?? '';
             entries.push({
-                app,
+                info,
                 id,
-                name: app.get_name(),
-                genericName: info.get_generic_name() ?? '',
-                keywords: info.get_keywords() ?? [],
-                executable: info.get_executable() ?? '',
-                commandline: info.get_commandline() ?? '',
+                name: info.get_name() ?? id,
+                genericName: info.get_generic_name?.() ?? '',
+                keywords: info.get_keywords?.() ?? [],
+                executable: info.get_executable?.() ?? '',
+                commandline: info.get_commandline?.() ?? '',
                 pwa: this._isPwa(info),
                 isDefault: defaults.has(id),
             });
@@ -508,6 +510,35 @@ export class VoiceService {
         return pickApp(value, this._appEntries())?.app ?? null;
     }
 
+    // Only running apps own windows. get_running() still returns Shell.App.
+    _runningApps() {
+        const apps = new Map();
+        for (const app of Shell.AppSystem.get_default().get_running()) {
+            let id = '';
+            try {
+                id = app.get_app_info()?.get_id() ?? app.get_id?.() ?? '';
+            } catch (e) {
+                continue;
+            }
+            if (id)
+                apps.set(id, app);
+        }
+        return apps;
+    }
+
+    _shellApp(entry, running = this._runningApps()) {
+        if (!entry?.id)
+            return null;
+        if (running.has(entry.id))
+            return running.get(entry.id);
+        try {
+            return Shell.AppSystem.get_default().lookup_app(entry.id);
+        } catch (e) {
+            console.debug(`Justt Island: could not resolve ${entry.name}: ${e.message}`);
+            return null;
+        }
+    }
+
     _frontWindow(app) {
         const windows = app.get_windows();
         if (!windows.length)
@@ -522,13 +553,18 @@ export class VoiceService {
             this._fail(`No app called ${query}`);
             return;
         }
-        const window = focus ? this._frontWindow(entry.app) : null;
         try {
-            if (!window || !entry.app.activate_window(window, global.get_current_time()))
-                entry.app.activate();
+            const app = this._shellApp(entry);
+            const window = focus && app ? this._frontWindow(app) : null;
+            if (window)
+                app.activate_window(window, global.get_current_time());
+            else if (app)
+                app.activate();
+            else
+                entry.info.launch([], null);
             this._island.hideVoice();
             if (focus)
-                this._island.notice({icon: entry.app.get_icon(), title: entry.name, subtitle: 'Focused', duration: 1400});
+                this._island.notice({icon: entry.info.get_icon(), title: entry.name, subtitle: 'Focused', duration: 1400});
         } catch (e) {
             this._fail(`Could not open ${entry.name}: ${e.message}`);
         }
@@ -553,7 +589,7 @@ export class VoiceService {
     }
 
     _quitAction(entry) {
-        const info = entry.app.get_app_info();
+        const info = entry.info;
         if (!info?.list_actions)
             return null;
         for (const action of info.list_actions()) {
@@ -570,8 +606,9 @@ export class VoiceService {
             this._fail(`No app called ${query}`);
             return;
         }
-        const windows = entry.app.get_windows();
-        const pids = entry.pwa ? [] : (entry.app.get_pids?.() ?? []);
+        const app = this._runningApps().get(entry.id);
+        const windows = app?.get_windows() ?? [];
+        const pids = entry.pwa ? [] : (app?.get_pids?.() ?? []);
         if (!windows.length && !pids.length) {
             this._fail(`${entry.name} isn't running`);
             return;
@@ -601,7 +638,7 @@ export class VoiceService {
     }
 
     _notifyApp(entry, title) {
-        this._island.notice({icon: entry.app.get_icon(), title, subtitle: entry.name, duration: 1600});
+        this._island.notice({icon: entry.info.get_icon(), title, subtitle: entry.name, duration: 1600});
     }
 
     _initialize() {
@@ -611,6 +648,7 @@ export class VoiceService {
             ['ai.opencode.desktop.desktop', 'OpenCode'],
         ];
         const entries = this._appEntries();
+        const running = this._runningApps();
         const started = [];
         const failed = [];
         for (const [id, name] of wanted) {
@@ -621,11 +659,14 @@ export class VoiceService {
                 continue;
             }
             try {
-                const window = this._frontWindow(entry.app);
+                const app = this._shellApp(entry, running);
+                const window = app ? this._frontWindow(app) : null;
                 if (window)
-                    entry.app.activate_window(window, global.get_current_time());
+                    app.activate_window(window, global.get_current_time());
+                else if (app)
+                    app.activate();
                 else
-                    entry.app.activate();
+                    entry.info.launch([], null);
                 started.push(entry.name);
             } catch (e) {
                 console.debug(`Justt Island: could not start ${name}: ${e.message}`);

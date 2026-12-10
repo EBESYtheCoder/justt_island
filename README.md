@@ -5,7 +5,7 @@ A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the scree
 Justt Island is a fork of [dynamic iceLand](https://github.com/icesys/dynamic_iceland) by icesys, with a floating HIG
 layout, a live clock in the idle pill and a Hevy fitness integration.
 
-Current version: **1.11**
+Current version: **1.11.1**
 
 ## Features
 
@@ -97,6 +97,9 @@ From the repo root:
     gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=voice --extra-source=LICENSE .
 
 ## Changelog
+
+### 1.11.1
+- Fix opening, closing and focusing apps on GNOME 49, where the shell's app list returns Gio.AppInfo entries
 
 ### 1.11
 - Open any installed desktop app by name, keyword, executable or desktop ID, including snaps and Flatpaks
