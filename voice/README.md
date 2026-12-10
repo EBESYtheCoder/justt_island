@@ -39,11 +39,26 @@ adjustable in Preferences.
 | --- | --- |
 | Music | `play`, `pause`, `next`, `previous`, `play some jazz` |
 | Volume | `volume up`, `volume down`, `volume 40`, `mute` |
-| Desktop | `open Firefox`, `focus Spotify`, `timer 10 minutes`, `do not disturb` |
+| Apps | `open zen`, `open vs code`, `open browser`, `close telegram`, `quit telegram` |
+| Web | `open youtube.com`, `open ~/Documents/report.pdf`, `search youtube for lo-fi beats` |
+| Setup | `initialize` |
+| Desktop | `focus Spotify`, `timer 10 minutes`, `do not disturb` |
 | Island | `workout`, `settings`, `lock`, `help` |
 
 Speech is matched against explicit phrases in `lib/voice-intents.js`; an
 unrecognised sentence only makes the island repeat what it heard.
+
+App names are matched against every visible `.desktop` entry, including snaps
+and Flatpaks, by name, generic name, keywords, executable and desktop ID, so
+`open zen`, `open vscode` and `open browser` all resolve. `open` also accepts
+URLs, files and folders. `close` closes the app's windows; `quit` also uses the
+app's own Quit action, which exits tray apps such as Telegram. Chromium PWAs
+such as YouTube and Instagram are only closed, never quit, so the rest of
+Chromium is left alone.
+
+`initialize` starts Zen Browser, Telegram and OpenCode, focusing ones that are
+already running. `search youtube for …` opens the results in the installed
+YouTube app when it is a Chromium PWA, otherwise in the default browser.
 
 ## Service
 

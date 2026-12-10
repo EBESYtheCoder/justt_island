@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 
+import {pickApp} from '../lib/app-search.js';
 import {parseCommand} from '../lib/voice-intents.js';
 
 const BUS = 'org.justt.Voice';
@@ -210,6 +211,12 @@ export class VoiceService {
         case 'media.query':
             this._spotifySearch(intent.query);
             break;
+        case 'media.youtube':
+            this._youtubeSearch(intent.query);
+            break;
+        case 'uri.open':
+            this._openUri(intent.uri);
+            break;
         case 'volume.step':
             this._volumeStep(intent.delta);
             break;
@@ -231,6 +238,15 @@ export class VoiceService {
         case 'app.focus':
             this._app(intent.query, true);
             break;
+        case 'app.close':
+            this._closeApp(intent.query, false);
+            break;
+        case 'app.quit':
+            this._closeApp(intent.query, true);
+            break;
+        case 'apps.initialize':
+            this._initialize();
+            break;
         case 'timer.start':
             this._timer(intent.minutes);
             break;
@@ -248,8 +264,8 @@ export class VoiceService {
             this._island.openPrefs();
             break;
         case 'help':
-            this._show('heard', 'Try: play, pause, next, volume up, open Spotify, timer 10 minutes, workout, lock');
-            this._hideSoon(4500);
+            this._show('heard', 'Try: open zen, close telegram, initialize, play, pause, volume up, timer 10 minutes, workout, lock');
+            this._hideSoon(5000);
             break;
         case 'voice.stop':
             this.stop();
@@ -436,37 +452,238 @@ export class VoiceService {
 
     // ---- desktop actions ---------------------------------------------------
 
-    _app(query, focus) {
-        const q = query.toLowerCase().trim();
-        let best = null;
-        let bestScore = 0;
+    _appEntries() {
+        const defaults = this._defaultIds();
+        const entries = [];
         for (const app of Shell.AppSystem.get_default().get_installed()) {
-            const name = app.get_name().toLowerCase();
-            let score = 0;
-            if (name === q)
-                score = 100;
-            else if (name.startsWith(q))
-                score = 80;
-            else if (name.includes(q))
-                score = 60;
-            else if (q.includes(name) && name.length > 3)
-                score = 40;
-            if (score > bestScore) {
-                best = app;
-                bestScore = score;
+            const info = app.get_app_info();
+            if (!info || info.should_show?.() === false)
+                continue;
+            const id = info.get_id() ?? '';
+            entries.push({
+                app,
+                id,
+                name: app.get_name(),
+                genericName: info.get_generic_name() ?? '',
+                keywords: info.get_keywords() ?? [],
+                executable: info.get_executable() ?? '',
+                commandline: info.get_commandline() ?? '',
+                pwa: this._isPwa(info),
+                isDefault: defaults.has(id),
+            });
+        }
+        return entries;
+    }
+
+    // The default browser, mail client, file manager and friends get a small
+    // boost, so "open browser" and "open mail" do the obvious thing.
+    _defaultIds() {
+        const ids = new Set();
+        for (const type of ['x-scheme-handler/https', 'x-scheme-handler/mailto',
+            'inode/directory', 'text/plain', 'video/mp4', 'audio/mpeg', 'image/png']) {
+            try {
+                const info = Gio.AppInfo.get_default_for_type(type, false);
+                if (info?.get_id())
+                    ids.add(info.get_id());
+            } catch (e) {
+                console.debug(`Justt Island: no default app for ${type}: ${e.message}`);
             }
         }
-        if (!best) {
+        return ids;
+    }
+
+    // Chromium apps and PWAs launch the shared browser process; quitting them
+    // must only close their own windows, never the whole browser.
+    _isPwa(info) {
+        const commandline = info?.get_commandline?.() ?? '';
+        if (/(?:^|\s)--app-id=/.test(commandline) || /(?:^|\s)--app=/.test(commandline))
+            return true;
+        return (info?.get_startup_wm_class?.() ?? '').startsWith('crx_');
+    }
+
+    _findApp(query) {
+        const value = String(query ?? '').trim();
+        if (!value)
+            return null;
+        return pickApp(value, this._appEntries())?.app ?? null;
+    }
+
+    _frontWindow(app) {
+        const windows = app.get_windows();
+        if (!windows.length)
+            return null;
+        return windows.reduce((best, window) =>
+            (window.get_user_time?.() ?? 0) > (best.get_user_time?.() ?? 0) ? window : best);
+    }
+
+    _app(query, focus) {
+        const entry = this._findApp(query);
+        if (!entry) {
             this._fail(`No app called ${query}`);
             return;
         }
+        const window = focus ? this._frontWindow(entry.app) : null;
         try {
-            best.activate();
+            if (!window || !entry.app.activate_window(window, global.get_current_time()))
+                entry.app.activate();
             this._island.hideVoice();
             if (focus)
-                this._island.notice({icon: best.get_icon(), title: best.get_name(), subtitle: 'Focused', duration: 1400});
+                this._island.notice({icon: entry.app.get_icon(), title: entry.name, subtitle: 'Focused', duration: 1400});
         } catch (e) {
-            this._fail(`Could not open ${best.get_name()}: ${e.message}`);
+            this._fail(`Could not open ${entry.name}: ${e.message}`);
+        }
+    }
+
+    _openUri(uri) {
+        let target = String(uri ?? '').trim();
+        try {
+            if (target.startsWith('~/'))
+                target = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_home_dir(), target.slice(2)])).get_uri();
+            else if (target.startsWith('/'))
+                target = Gio.File.new_for_path(target).get_uri();
+            else if (!/^[a-z][a-z0-9+.-]*:/i.test(target))
+                target = `https://${target.replace(/^\/\//, '')}`;
+            Gio.AppInfo.launch_default_for_uri(target, null);
+            this._island.hideVoice();
+            this._show('done', 'Opening…');
+            this._hideSoon(1400);
+        } catch (e) {
+            this._fail(`Could not open ${uri}: ${e.message}`);
+        }
+    }
+
+    _quitAction(entry) {
+        const info = entry.app.get_app_info();
+        if (!info?.list_actions)
+            return null;
+        for (const action of info.list_actions()) {
+            const label = info.get_action_name?.(action) ?? action;
+            if (/quit|exit|close|stop/i.test(`${action} ${label}`))
+                return {info, action};
+        }
+        return null;
+    }
+
+    _closeApp(query, quit) {
+        const entry = this._findApp(query);
+        if (!entry) {
+            this._fail(`No app called ${query}`);
+            return;
+        }
+        const windows = entry.app.get_windows();
+        const pids = entry.pwa ? [] : (entry.app.get_pids?.() ?? []);
+        if (!windows.length && !pids.length) {
+            this._fail(`${entry.name} isn't running`);
+            return;
+        }
+
+        if (quit && !entry.pwa) {
+            const helper = this._quitAction(entry);
+            if (helper) {
+                try {
+                    helper.info.launch_action(helper.action, null);
+                    this._notifyApp(entry, 'Quitting');
+                    return;
+                } catch (e) {
+                    console.debug(`Justt Island: ${entry.name} quit action failed: ${e.message}`);
+                }
+            }
+        }
+
+        if (!windows.length) {
+            this._fail(`${entry.name} is running in the background`);
+            return;
+        }
+        const now = global.get_current_time();
+        for (const window of windows)
+            window.delete(now);
+        this._notifyApp(entry, quit ? 'Quitting' : 'Closed');
+    }
+
+    _notifyApp(entry, title) {
+        this._island.notice({icon: entry.app.get_icon(), title, subtitle: entry.name, duration: 1600});
+    }
+
+    _initialize() {
+        const wanted = [
+            ['zen-browser.desktop', 'Zen Browser'],
+            ['telegram-desktop_telegram-desktop.desktop', 'Telegram'],
+            ['ai.opencode.desktop.desktop', 'OpenCode'],
+        ];
+        const entries = this._appEntries();
+        const started = [];
+        const failed = [];
+        for (const [id, name] of wanted) {
+            const entry = entries.find(app => app.id === id) ??
+                entries.find(app => app.name.toLowerCase() === name.toLowerCase());
+            if (!entry) {
+                failed.push(name);
+                continue;
+            }
+            try {
+                const window = this._frontWindow(entry.app);
+                if (window)
+                    entry.app.activate_window(window, global.get_current_time());
+                else
+                    entry.app.activate();
+                started.push(entry.name);
+            } catch (e) {
+                console.debug(`Justt Island: could not start ${name}: ${e.message}`);
+                failed.push(name);
+            }
+        }
+        this._island.hideVoice();
+        const subtitle = [started.join(' · '), failed.length ? `missing: ${failed.join(', ')}` : '']
+            .filter(Boolean).join(' — ');
+        this._island.notice({
+            icon: failed.length ? 'dialog-warning-symbolic' : 'system-run-symbolic',
+            title: failed.length ? 'Initialized with errors' : 'Initialized',
+            subtitle,
+            duration: 2600,
+        });
+    }
+
+    _youtubeSearch(query) {
+        const q = String(query ?? '').trim();
+        if (!q) {
+            this._fail('What should I search for?');
+            return;
+        }
+        const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+        const entry = this._findApp('YouTube');
+        if (entry?.pwa && this._launchPwaSearch(entry.commandline, url)) {
+            this._show('done', `YouTube · ${q}`);
+            this._hideSoon(2200);
+            return;
+        }
+        try {
+            Gio.AppInfo.launch_default_for_uri(url, null);
+            this._show('done', `YouTube · ${q}`);
+            this._hideSoon(2200);
+        } catch (e) {
+            this._fail(`Could not search YouTube: ${e.message}`);
+        }
+    }
+
+    // The PWA desktop entry has a Search shortcut that launches with
+    // --app-launch-url-for-shortcuts-menu-item; reusing it opens the query in
+    // the app window instead of a browser tab.
+    _launchPwaSearch(commandline, url) {
+        if (!commandline)
+            return false;
+        try {
+            const [ok, argv] = GLib.shell_parse_argv(commandline);
+            if (!ok || !argv.length)
+                return false;
+            const args = argv
+                .filter(arg => !arg.startsWith('--app-launch-url-for-shortcuts-menu-item='))
+                .filter(arg => !/^%[fFuUdDnNickvm]$/.test(arg));
+            args.push(`--app-launch-url-for-shortcuts-menu-item=${url}`);
+            Gio.Subprocess.new(args, Gio.SubprocessFlags.NONE);
+            return true;
+        } catch (e) {
+            console.debug(`Justt Island: could not launch the YouTube app: ${e.message}`);
+            return false;
         }
     }
 

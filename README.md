@@ -5,7 +5,7 @@ A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the scree
 Justt Island is a fork of [dynamic iceLand](https://github.com/icesys/dynamic_iceland) by icesys, with a floating HIG
 layout, a live clock in the idle pill and a Hevy fitness integration.
 
-Current version: **1.10**
+Current version: **1.11**
 
 ## Features
 
@@ -33,7 +33,10 @@ Current version: **1.10**
 
 ### Voice
 - Offline push-to-talk with <kbd>Super</kbd>+<kbd>I</kbd>: local Vosk recognition, nothing uploaded
-- Media (play, pause, next, previous), volume, apps, timers, Do Not Disturb, lock and the fitness page
+- Media (play, pause, next, previous), volume, timers, Do Not Disturb, lock and the fitness page
+- Open any app in the app grid by name or keyword, close or quit it, and launch URLs, files and folders
+- “initialize” starts Zen Browser, Telegram and OpenCode, focusing anything already running
+- “search YouTube for …” opens results in the YouTube app, falling back to the browser
 - Live transcript and a small level meter in the island; a confidence gate repeats anything it is unsure about
 - Lowers the current player's volume while listening, then restores it (falls back to system volume for players without one)
 - Optional wake word: say “hey justt” while the screen is unlocked, then your command; it pauses on lock
@@ -94,6 +97,13 @@ From the repo root:
     gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=voice --extra-source=LICENSE .
 
 ## Changelog
+
+### 1.11
+- Open any installed desktop app by name, keyword, executable or desktop ID, including snaps and Flatpaks
+- Close or quit apps; quitting a Chromium PWA closes only its own window, not the whole browser
+- Launch URLs, files and folders, and open web addresses in the default browser
+- “initialize” opens Zen Browser, Telegram and OpenCode, focusing ones already running
+- Search YouTube from the island, using the installed YouTube app when present
 
 ### 1.10
 - Duck the active music player while the island listens, then restore its volume

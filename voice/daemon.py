@@ -39,6 +39,8 @@ GRAMMAR = [
     "stop", "stop the music", "volume up", "volume down", "mute", "louder", "quieter",
     "turn it up", "turn it down", "lock", "lock the screen", "lock my screen",
     "workout", "do not disturb", "do not disturb off", "help", "cancel",
+    "initialize", "init", "start my day", "start my setup",
+    "close", "quit", "exit",
 ]
 
 # The brand is spelled Justt but spoken like "just". Only endpoint results whose
