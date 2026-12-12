@@ -135,6 +135,8 @@ export class Island {
         this._s = new Spring(100);
         // How much of the glass shows, in percent
         this._g = new Spring(0);
+        // Clock bubble reveal: 0 tucked under the island, 100 popped out beside it
+        this._clockReveal = new Spring(0);
         this._timeline = new Clutter.Timeline({actor: this.actor, duration: 1000, repeat_count: -1});
         this._timeline.connect('new-frame', () => this._frame(this._timeline.get_delta() / 1000));
 
@@ -151,6 +153,10 @@ export class Island {
         this._ears.forEach(ear => Main.layoutManager.addTopChrome(ear));
         Main.layoutManager.addTopChrome(this._bubble);
         Main.layoutManager.addTopChrome(this._clockBubble.actor);
+        // The clock rides under the island's edge, so it looks like a piece tearing off the glass
+        const chrome = this._clockBubble.actor.get_parent();
+        if (chrome && chrome === this.actor.get_parent() && chrome.set_child_below_sibling)
+            chrome.set_child_below_sibling(this._clockBubble.actor, this.actor);
 
         this.actor.connect('notify::hover', () => this._onHover());
         // Seen before any child handles the press, so clicks on the seek bar count too
@@ -604,9 +610,16 @@ export class Island {
     }
 
     _frame(dt) {
-        const springs = [this._w, this._h, this._r, this._s, this._g];
+        const springs = [this._w, this._h, this._r, this._s, this._g, this._clockReveal];
         springs.forEach(s => s.advance(dt));
         this._apply();
+        if (this._clockReveal.target === 0 && this._clockReveal.settled && this._clockBubble.actor.visible)
+            this._clockBubble.actor.hide();
+        // The pill waited for the island's edge to cover it; start peeling once it fits
+        if (this._clockPending && this._clockBubbleShown && (this._clockFits() || springs.every(s => s.settled))) {
+            this._clockPending = false;
+            this._syncClockBubble();
+        }
         if (springs.every(s => s.settled))
             this._timeline.stop();
     }
@@ -654,6 +667,29 @@ export class Island {
             view.actor.set_position(Math.round((W - m.width) / 2 + m.left), Math.round((H - m.height) / 2 + m.top));
         }
         this._place();
+        this._applyClockReveal();
+    }
+
+    // The clock pill tears out from under the island's left edge, stretching as it goes, then docks back into it
+    _applyClockReveal() {
+        const actor = this._clockBubble.actor;
+        if (!actor.visible)
+            return;
+        const p = Math.max(0, Math.min(1.25, this._clockReveal.value / 100));
+        // Only fade while it is still tucked behind the island, so a see-through island shows no ghost
+        const opaque = this.settings.get_int('background-opacity') >= 100;
+        actor.opacity = opaque ? 255 : Math.round(255 * Math.min(1, Math.max(0, (p - 0.06) / 0.14)));
+        // Elastic pull along the way, squash as it docks back in
+        const pull = Math.max(-0.12, Math.min(0.12, this._clockReveal.velocity * 0.00012));
+        actor.set_scale(1 + pull, 1 - pull * 0.5);
+        actor.translation_x = (actor.width + BUBBLE_GAP) * (1 - p);
+    }
+
+    // The island has to cover the pill before it starts sliding out from behind it
+    _clockFits() {
+        const actor = this._clockBubble.actor;
+        const [, nw] = actor.get_preferred_width(-1);
+        return this.actor.width >= Math.max(nw, actor.width) + 2;
     }
 
     _place() {
@@ -795,31 +831,40 @@ export class Island {
         }
         this._clockBubbleShown = want;
         const actor = this._clockBubble.actor;
-        actor.remove_all_transitions();
-        const speed = this.settings.get_int('animation-speed') / 100;
         if (want) {
             this._place();
-            actor.show();
-            const [bw] = actor.get_size();
+            if (!this._clockFits()) {
+                // Still growing into its resting shape: peel out once the edge covers the pill
+                this._clockPending = true;
+                return;
+            }
+            this._clockPending = false;
+            if (!actor.visible) {
+                this._clockReveal.jump(0);
+                actor.show();
+                this._applyClockReveal();
+            }
             actor.set_pivot_point(1, 0.5);
-            actor.set({translation_x: bw + BUBBLE_GAP, scale_x: 0.5, scale_y: 0.5, opacity: 0});
-            actor.ease({translation_x: 0, scale_x: 1, scale_y: 1, opacity: 255,
-                duration: Math.round(420 / speed), mode: Clutter.AnimationMode.EASE_OUT_BACK});
-        } else {
-            const [bw] = actor.get_size();
-            actor.ease({translation_x: bw + BUBBLE_GAP, scale_x: 0.5, scale_y: 0.5, opacity: 0,
-                duration: Math.round(260 / speed), mode: Clutter.AnimationMode.EASE_IN_BACK,
-                onComplete: () => {
-                    if (!this._clockBubbleShown) {
-                        actor.hide();
-                        actor.translation_x = 0;
-                    }
-                }});
+            this._clockReveal.target = 100;
+            // The island gives as the piece tears off
+            if (this._visible) {
+                this._w.velocity -= 190;
+                this._h.velocity += 30;
+            }
+            this._timeline.start();
+        } else if (actor.visible) {
+            this._clockReveal.target = 0;
+            // And takes the piece back with a small bump
+            if (this._visible) {
+                this._w.velocity += 150;
+                this._h.velocity -= 25;
+            }
+            this._timeline.start();
         }
     }
 
     _placeClockBubble() {
-        if (this._gone || !this._clockBubbleShown)
+        if (this._gone || (!this._clockBubbleShown && !this._clockBubble.actor.visible))
             return;
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
@@ -863,6 +908,7 @@ export class Island {
         const speed = s.get_int('animation-speed') / 100, bounce = s.get_int('bounciness') / 100;
         [this._w, this._h, this._r].forEach(sp => sp.configure(speed, bounce));
         this._g.configure(speed, 0);
+        this._clockReveal.configure(speed * 1.1, Math.min(1, bounce * 0.85));
         // The click squash is quicker and springier than the shape, so it reads as a bounce
         this._s.configure(speed * 1.6, 1);
         this._s.damping = 2 * Math.sqrt(this._s.stiffness) * Math.max(0.2, 0.55 - 0.35 * bounce);
