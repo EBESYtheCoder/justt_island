@@ -125,6 +125,7 @@ export default class JusttIslandPrefs extends ExtensionPreferences {
         g.add(b.toggle('compact-show-title', 'Title'));
         g.add(b.toggle('compact-show-artist', 'Artist', 'Under the title'));
         g.add(b.toggle('compact-show-visualizer', 'Visualizer'));
+        g.add(b.toggle('show-clock-island', 'Clock island while playing', 'A separate little pill with the time beside the island'));
         g.add(b.toggle('show-pause-icon', 'Pause sign when paused', 'In place of the visualizer, resting and expanded'));
         g.add(b.toggle('scroll-titles', 'Scroll long titles', 'Otherwise they end with …'));
         g = b.group(page, 'Expanded island');

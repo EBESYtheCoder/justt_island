@@ -5,7 +5,7 @@ A Dynamic Island for GNOME Shell 49–51. It sits at the top centre of the scree
 Justt Island is a fork of [dynamic iceLand](https://github.com/icesys/dynamic_iceland) by icesys, with a floating HIG
 layout, a live clock in the idle pill and a Hevy fitness integration.
 
-Current version: **1.11.1**
+Current version: **1.12.0**
 
 ## Features
 
@@ -46,6 +46,7 @@ Current version: **1.11.1**
 - Floating pill, or a notch with curved corners; one-click presets for both
 - Glass behind the expanded island when Blur my Shell is running
 - Idle island empty, or with a clock or the date
+- A separate clock island beside the media pill, so the time stays visible while music plays
 - Spring animations with adjustable speed and bounciness
 - Scroll for volume or tracks, swipe sideways with two fingers for tracks
 - Choose what left, double, middle and right click do
@@ -97,6 +98,10 @@ From the repo root:
     gnome-extensions pack --force --extra-source=lib --extra-source=ui --extra-source=services --extra-source=voice --extra-source=LICENSE .
 
 ## Changelog
+
+### 1.12.0
+- Show a separate clock island beside the media pill while music plays, so the time stays visible even though the island covers GNOME's top-bar clock
+- Toggle it under Music → Resting island, on by default
 
 ### 1.11.1
 - Fix opening, closing and focusing apps on GNOME 49, where the shell's app list returns Gio.AppInfo entries

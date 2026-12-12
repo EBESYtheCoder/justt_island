@@ -75,6 +75,10 @@
       <default>true</default>
       <summary>Visualizer in the resting island</summary>
     </key>
+    <key name="show-clock-island" type="b">
+      <default>true</default>
+      <summary>A separate clock island beside the media pill while music plays</summary>
+    </key>
     <key name="expanded-show-visualizer" type="b">
       <default>true</default>
       <summary>Visualizer in the expanded island</summary>

@@ -13,7 +13,7 @@ import {AudioFeed} from './visualizer.js';
 import {Agenda} from '../services/agenda.js';
 import {Timer} from '../services/timer.js';
 import {ControlsPage, FitnessPage, HomePage, TimerPage} from './pages.js';
-import {CompactMusicView, ExpandedMusicView, HudView, IdleView, LiveView, NoticeView, NotificationView, VoiceView} from './views.js';
+import {ClockBubble, CompactMusicView, ExpandedMusicView, HudView, IdleView, LiveView, NoticeView, NotificationView, VoiceView} from './views.js';
 
 const BUBBLE_GAP = 6;
 const BUBBLE_MIN = 30;
@@ -89,6 +89,15 @@ export class Island {
         this._bubble.add_child(this._bubbleView.actor);
         this._bubbleShown = false;
 
+        // A separate clock pill beside the island while music covers the panel clock
+        this._clockBubble = new ClockBubble(() => {
+            if (this._clockBubbleShown)
+                this._placeClockBubble();
+        });
+        this._clockBubble.actor.visible = false;
+        this._clockBubble.actor.opacity = 0;
+        this._clockBubbleShown = false;
+
         this._views = {
             compact: new CompactMusicView(this),
             expanded: new ExpandedMusicView(this),
@@ -141,6 +150,7 @@ export class Island {
         Main.layoutManager.addTopChrome(this.actor);
         this._ears.forEach(ear => Main.layoutManager.addTopChrome(ear));
         Main.layoutManager.addTopChrome(this._bubble);
+        Main.layoutManager.addTopChrome(this._clockBubble.actor);
 
         this.actor.connect('notify::hover', () => this._onHover());
         // Seen before any child handles the press, so clicks on the seek bar count too
@@ -189,6 +199,7 @@ export class Island {
         this._glass.destroy();
         this._ears.forEach(ear => ear.destroy());
         this._bubble.destroy();
+        this._clockBubble.actor.destroy();
     }
 
     // ---- What services call
@@ -480,6 +491,7 @@ export class Island {
         if (view !== this._view)
             this._switchTo(view);
         this._syncBubble();
+        this._syncClockBubble();
     }
 
     _switchTo(view) {
@@ -669,6 +681,7 @@ export class Island {
                 this._bubble.style = style;
             }
         }
+        this._placeClockBubble();
     }
 
     _hasGlass() {
@@ -766,6 +779,68 @@ export class Island {
                         this._timeline.start();
                     }
                 }});
+        }
+    }
+
+    // The clock follows the music, since the island covers GNOME's top-bar clock
+    _syncClockBubble() {
+        if (this._gone)
+            return;
+        const want = this.settings.get_boolean('show-clock-island') && this._hasMusic() &&
+            this._visible && !this._fullscreenHidden();
+        if (want === this._clockBubbleShown) {
+            if (want)
+                this._placeClockBubble();
+            return;
+        }
+        this._clockBubbleShown = want;
+        const actor = this._clockBubble.actor;
+        actor.remove_all_transitions();
+        const speed = this.settings.get_int('animation-speed') / 100;
+        if (want) {
+            this._place();
+            actor.show();
+            const [bw] = actor.get_size();
+            actor.set_pivot_point(1, 0.5);
+            actor.set({translation_x: bw + BUBBLE_GAP, scale_x: 0.5, scale_y: 0.5, opacity: 0});
+            actor.ease({translation_x: 0, scale_x: 1, scale_y: 1, opacity: 255,
+                duration: Math.round(420 / speed), mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        } else {
+            const [bw] = actor.get_size();
+            actor.ease({translation_x: bw + BUBBLE_GAP, scale_x: 0.5, scale_y: 0.5, opacity: 0,
+                duration: Math.round(260 / speed), mode: Clutter.AnimationMode.EASE_IN_BACK,
+                onComplete: () => {
+                    if (!this._clockBubbleShown) {
+                        actor.hide();
+                        actor.translation_x = 0;
+                    }
+                }});
+        }
+    }
+
+    _placeClockBubble() {
+        if (this._gone || !this._clockBubbleShown)
+            return;
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return;
+        const actor = this._clockBubble.actor;
+        // Line the clock up with the island's top row, like the activity bubble
+        const row = Math.min(this.actor.height, Math.max(BUBBLE_MIN, this.settings.get_int('compact-art-size') + 8));
+        const [, nw] = actor.get_preferred_width(-1);
+        const [, nh] = actor.get_preferred_height(nw);
+        const bh = Math.max(nh, row);
+        const bw = Math.max(nw, bh);
+        actor.set_size(bw, bh);
+        let x = Math.round(this.actor.x - BUBBLE_GAP - bw);
+        if (x < monitor.x + 8)
+            x = Math.round(Math.min(this.actor.x + this.actor.width + BUBBLE_GAP, monitor.x + monitor.width - bw - 8));
+        const y = Math.round(this.actor.y + Math.max(0, (row - bh) / 2));
+        actor.set_position(x, y);
+        const style = `border-radius: ${Math.round(bh / 2)}px;${this._surface(0)}`;
+        if (style !== this._clockBubbleStyle) {
+            this._clockBubbleStyle = style;
+            actor.style = style;
         }
     }
 

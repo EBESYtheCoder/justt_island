@@ -995,6 +995,32 @@ export class LiveView {
     }
 }
 
+// A separate little island for the time while the media pill covers the panel clock
+export class ClockBubble {
+    constructor(onChange) {
+        this._onChange = onChange;
+        this.actor = new St.Bin({style_class: 'justt justt-clock-island',
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
+        this._label = new St.Label({style_class: 'justt-clock-island-time',
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
+        this.actor.set_child(this._label);
+        this._clock = new GnomeDesktop.WallClock({time_only: true});
+        this._clock.connectObject('notify::clock', () => this._sync(), this);
+        this.actor.connect('destroy', () => {
+            this._clock.disconnectObject(this);
+            this._clock = null;
+        });
+        this._sync();
+    }
+
+    _sync() {
+        if (!this._clock)
+            return;
+        this._label.text = this._clock.clock;
+        this._onChange?.();
+    }
+}
+
 // Nothing happening: an empty pill, or the time
 export class IdleView {
     constructor(island) {

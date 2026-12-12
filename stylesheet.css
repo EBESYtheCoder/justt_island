@@ -70,6 +70,9 @@
 .justt-chip-label { font-size: 10pt; font-weight: 600; font-feature-settings: "tnum"; }
 .justt-live-compact .justt-chip { padding: 2px; }
 
+.justt-clock-island { padding: 6px 12px; }
+.justt-clock-island-time { font-size: 10.5pt; font-weight: 600; letter-spacing: -0.1px; font-feature-settings: "tnum"; min-width: 38px; text-align: center; }
+
 .justt-idle-clock { font-size: 13.5pt; font-weight: 600; letter-spacing: -0.2px; font-feature-settings: "tnum"; }
 
 .justt-page { spacing: 12px; }
